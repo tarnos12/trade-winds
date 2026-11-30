@@ -1,0 +1,9 @@
+{
+  "date": "2026-11-30",
+  "source": "Owner in chat: \"Anything you can do without Unity MCP?\" then \"do it all\". Round 5 (Tax rule, happiness and Tax, right-click) stays OPEN: the owner said \"Never accept your own answers if I didnt accept them myself.\"",
+  "raw": "do it all\n\nNever accept your own answers if I didnt accept them myself.",
+  "answers": {
+    "do_it_all": { "outcome": "Build what the owner has decided (rounds 1-4): economy rules, Goods list and Overview screens, bridges, Windows build, GDD; fix the art blocker. The Tax rule and right-click wait for round 5." },
+    "art_blocker": { "outcome": "The art AI's generator cannot output native 32 px art. The request now accepts large pixel art on a clean grid; Claude reduces it to exact pixels with a script and measures it." }
+  }
+}
