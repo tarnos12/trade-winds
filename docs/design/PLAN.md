@@ -2,19 +2,14 @@
 
 Updated 2026-10-12 16:00. The plan by milestone, kept in docs/design/plan.json; the Hub's Plan tab and docs/design/PLAN.md are built from it. Do not edit PLAN.md by hand: edit plan.json and run `node tools/plan/build-plan.cjs`.
 
-**33 of 45 tasks done**, 2 in progress, 1 to do, 2 blocked, 7 waiting.
-
-## Being worked on now
-
-- **M4** Kingdom Overview and Goods strip: UI developer (helper agent): building the Goods list, Overview, build bar and keys in a background copy
-- **M4** Economy v2: your trade and price rules: Feature builder (Claude): done in a background copy; waiting for the new screens to merge both
+**35 of 46 tasks done**, 0 in progress, 1 to do, 2 blocked, 8 waiting.
 
 | # | Milestone | Gate | Status | Tasks done |
 |---|---|---|---|---|
 | M1 | Economy core |  | Done | 3 / 3 |
 | M2 | The Kingdom |  | Done | 5 / 5 |
 | M3 | Progression |  | Done | 5 / 5 |
-| M4 | 1.0 |  | Blocked | 20 / 32 |
+| M4 | 1.0 |  | Blocked | 22 / 33 |
 
 **Task status:** Done: built and checked. In progress: an agent is working on it now (see Being worked on now). To do: ready to start, nothing stops it. Blocked: cannot start until something arrives (art, an answer, another task). Waiting: could start, but not a good time yet (the reason is shown).
 
@@ -95,8 +90,9 @@ Make it a finished game: real art, the balance answers you choose, the extras yo
 | Done | Fix save and determinism bugs | Fixed: routes refresh after a Town is founded or abandoned, saves survive content changes, unknown research is dropped on load, Goods are no longer lost when an upgrade is cancelled, royal Traders forget abandoned Towns, and the Balance asset now holds the purse limits and trade settings. | Claude |
 | Done | First-hour onboarding fixes | Mission tips now say exactly what to do (Mission 6 asks for 2 Cottages and explains Quarry, Stone, Fish, Coal and Scouts); picking a research queues its missing steps first and says so; a greyed-out button says why when clicked; messages stay on top of the research tree; after founding a Town the build bar jumps to the Peasant tab; empty Towns and missing materials say how to fix them. | Claude |
 | Done | Words and terms pass | Refusals and labels use the glossary (Trader Packs, Extra Trader, Tariff earned for the Crown, Basic Needs, Luxuries, Deposit) and say how to fix the problem. Building tags on the map are now unique (Co, Ca, Mi, Ma...) until real icons arrive. | Claude |
-| In progress | Kingdom Overview and Goods strip **(NOW)** | Top-left Goods list with details, price graph and Resource Flow; Kingdom Overview table; horizontal build bar with tabs 1-6 and keys; alert icons over buildings; Traders showing their cargo (your picks 2026-10-14). | Claude |
+| Done | Kingdom Overview and Goods strip | In the game: top-left Goods list with details, price graph (1/5/30 min, all time) and Resource Flow; Kingdom Overview button and sortable Town table; horizontal build bar with tabs 1 Tools…6 Special and keys 1–8; F1–F3 speed, R research, T Castle; alert icons over the building that causes them; Traders show the gold and Goods they carry. Not yet looked at in the Editor. | Claude |
 | To do | Code cleanup: numbers into Balance, shared trade code | Move hard-coded numbers into the Balance asset, merge the duplicated trade code, add the missing tests. | Claude |
-| In progress | Economy v2: your trade and price rules **(NOW)** | Traders pay on arrival (the seller sets the Goods aside), the seller pays the 30% Tariff, sellers chosen by price against trip time, prices 0.25×–5× on your curve, no purse limit, bridges, every tier's Tax set to break even at 1.25×. Built and tested (52 tests); goes into the game together with the new screens. | Claude |
+| Done | Economy v2: your trade and price rules | In the game: Traders pay on arrival (the seller sets the Goods aside), the seller pays the 30% Tariff, sellers chosen by price against trip time, prices 0.25×–5× on your curve, no purse limit, bridges, every tier's Tax set to break even at 1.25×. 52 tests; the scripted Kingdom wins at 199 game-minutes. | Claude |
 | Waiting | Round 5: Tax rule and right-click | Three open questions in the Questions tab: when a Basic Need counts as supplied for Tax, whether happiness still scales Tax, and right-click vs right-drag. | Mariusz |
 | Waiting | Round 6: prices vs the Tax break-even | Building your rules showed prices settle near 2× while Tax breaks even at 1.25×, so importers lose money and exporters pass 100k early. One question in the Questions tab. | Mariusz |
+| Waiting | Look at the new screens in the Editor | Built and compiled headless, never seen running: the Goods list and graph (top left), the Missions and Event Log cards (moved bottom left), the build bar, the Overview, alert icons and Trader labels. Road and Bridge tools are now one-shot (Shift keeps them). | Mariusz |

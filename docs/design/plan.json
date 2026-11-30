@@ -340,11 +340,10 @@
         },
         {
           "title": "Kingdom Overview and Goods strip",
-          "detail": "Top-left Goods list with details, price graph and Resource Flow; Kingdom Overview table; horizontal build bar with tabs 1-6 and keys; alert icons over buildings; Traders showing their cargo (your picks 2026-10-14).",
-          "status": "in-progress",
+          "detail": "In the game: top-left Goods list with details, price graph (1/5/30 min, all time) and Resource Flow; Kingdom Overview button and sortable Town table; horizontal build bar with tabs 1 Tools…6 Special and keys 1–8; F1–F3 speed, R research, T Castle; alert icons over the building that causes them; Traders show the gold and Goods they carry. Not yet looked at in the Editor.",
+          "status": "done",
           "size": "M",
-          "owner": "Claude",
-          "now": "UI developer (helper agent): building the Goods list, Overview, build bar and keys in a background copy"
+          "owner": "Claude"
         },
         {
           "title": "Code cleanup: numbers into Balance, shared trade code",
@@ -355,11 +354,10 @@
         },
         {
           "title": "Economy v2: your trade and price rules",
-          "detail": "Traders pay on arrival (the seller sets the Goods aside), the seller pays the 30% Tariff, sellers chosen by price against trip time, prices 0.25×–5× on your curve, no purse limit, bridges, every tier's Tax set to break even at 1.25×. Built and tested (52 tests); goes into the game together with the new screens.",
-          "status": "in-progress",
+          "detail": "In the game: Traders pay on arrival (the seller sets the Goods aside), the seller pays the 30% Tariff, sellers chosen by price against trip time, prices 0.25×–5× on your curve, no purse limit, bridges, every tier's Tax set to break even at 1.25×. 52 tests; the scripted Kingdom wins at 199 game-minutes.",
+          "status": "done",
           "size": "L",
-          "owner": "Claude",
-          "now": "Feature builder (Claude): done in a background copy; waiting for the new screens to merge both"
+          "owner": "Claude"
         },
         {
           "title": "Round 5: Tax rule and right-click",
@@ -376,6 +374,14 @@
           "size": "S",
           "owner": "Mariusz",
           "blockedBy": "Your answer in the Questions tab"
+        },
+        {
+          "title": "Look at the new screens in the Editor",
+          "detail": "Built and compiled headless, never seen running: the Goods list and graph (top left), the Missions and Event Log cards (moved bottom left), the build bar, the Overview, alert icons and Trader labels. Road and Bridge tools are now one-shot (Shift keeps them).",
+          "status": "waiting",
+          "size": "S",
+          "owner": "Mariusz",
+          "blockedBy": "A look in Unity or the Windows build"
         }
       ]
     }
