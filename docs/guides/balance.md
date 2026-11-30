@@ -27,7 +27,27 @@ and in the content catalogue (`GameContent.cs`).
 - Exporting Towns whose residents are fed by their own buildings earn Tax without spending it; importing Towns
   (e.g. the Aristocrat estate) spend their Tax on imports and sometimes need a Give.
 
-## Decision: purse limits (2026-10-12)
+## Economy v2 (owner, 2026-10-14; built 2026-11-30)
+
+No purse limit; the seller pays the 30% Tariff out of the price; Traders pay on arrival; prices are base x
+Sales pressure (0.25x-5x); each tier's Tax breaks even at 1.25x base (before: Burghers and Aristocrats paid
+only ~0.2x of their Basic Needs' cost, so supplying them always lost money).
+
+Scripted run (`BalanceReport` test), every 20 game-minutes:
+
+| min | richest Purse | poorest | Tax/min | Tariff/min | Treasury | avg asking price | Gives so far |
+|---|---|---|---|---|---|---|---|
+| 40 | 13,698 | 6 | 1,806 | 868 | 4,697 | 1.49x | 5 |
+| 80 | 46,066 | 488 | 3,205 | 2,211 | 24,958 | 1.99x | 36 |
+| 120 | 72,783 | 311 | 5,545 | 3,094 | 69,934 | 2.00x | 88 |
+| 160 | 135,759 | 232 | 5,981 | 3,547 | 165,898 | 2.06x | 119 |
+| Victory (199) | | | | | 287,095 | | 135 |
+
+Finding (asked as round 6): buyers pay whatever is asked, so a Good that keeps selling sits near 2x (up to 4.5x).
+That is above the 1.25x break-even, so importing Towns lose money on every purchase (the scripted player Gives
+135 times) while exporters pass 100k at about 2h20.
+
+## Superseded: purse limits (2026-10-12, removed by the owner 2026-10-14)
 
 Each Town's purse holds at most **3,000 / 6,000 / 12,000 / 20,000 gold** at levels 1–4; above that the residents
 spend the rest (tracked as `PurseOverflow`). Benchmark result: largest purse 20,057 (was 128,055); Victory minute,
