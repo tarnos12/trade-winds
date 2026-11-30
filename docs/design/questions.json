@@ -46,5 +46,32 @@
         "Right-click only cancels; pan with middle-drag and WASD"
       ]
     ]
+  },
+  {
+    "g": "Round 6 (2026-11-30): a balance finding from building your economy rules"
+  },
+  {
+    "id": "price_vs_breakeven",
+    "q": "Your rules are built and the scripted Kingdom still wins (199 game-minutes). But two of them pull against each other: buyers pay whatever is asked, so a Good that keeps selling sits near 2× base (up to 4.5×), while residents' Tax breaks even at 1.25×. Importing Towns lose money on every purchase (the scripted player had to Give 135 times) and exporters pass 100k gold at about 2h20. What should give?",
+    "ctx": "Numbers every 20 game-minutes are in docs/guides/balance.md (Economy v2).",
+    "o": [
+      [
+        "buyer_limit",
+        "Buyers stop paying more than their residents' Tax covers (about 1.25× base for a Good their residents use), unless they are starving; a seller nobody buys from then gets cheaper on its own",
+        true
+      ],
+      [
+        "slower_rise",
+        "Keep buyers paying anything, but prices climb much slower (for example 2× only after 30 minutes of steady selling)"
+      ],
+      [
+        "higher_tax",
+        "Keep the prices; raise the Tax break-even to 2× base so supplying residents still pays (all Towns get richer)"
+      ],
+      [
+        "other",
+        "Something else (say in the note)"
+      ]
+    ]
   }
 ]

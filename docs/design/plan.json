@@ -184,7 +184,7 @@
           "status": "waiting",
           "size": "S",
           "owner": "Art AI",
-          "blockedBy": "The art AI: first in its queue"
+          "blockedBy": "The art AI: its tool can't draw at 32 px; the request now lets it deliver large and Claude shrinks it (answered 2026-11-30)"
         },
         {
           "title": "Building sample: Town centre, Lumberjack, Potato Farm (section 2a)",
@@ -340,10 +340,11 @@
         },
         {
           "title": "Kingdom Overview and Goods strip",
-          "detail": "The HUD parts from the design that are still missing: which Town makes and lacks what, at a glance, plus alert icons.",
-          "status": "todo",
+          "detail": "Top-left Goods list with details, price graph and Resource Flow; Kingdom Overview table; horizontal build bar with tabs 1-6 and keys; alert icons over buildings; Traders showing their cargo (your picks 2026-10-14).",
+          "status": "in-progress",
           "size": "M",
-          "owner": "Claude"
+          "owner": "Claude",
+          "now": "UI developer (helper agent): building the Goods list, Overview, build bar and keys in a background copy"
         },
         {
           "title": "Code cleanup: numbers into Balance, shared trade code",
@@ -351,6 +352,30 @@
           "status": "todo",
           "size": "M",
           "owner": "Claude"
+        },
+        {
+          "title": "Economy v2: your trade and price rules",
+          "detail": "Traders pay on arrival (the seller sets the Goods aside), the seller pays the 30% Tariff, sellers chosen by price against trip time, prices 0.25×–5× on your curve, no purse limit, bridges, every tier's Tax set to break even at 1.25×. Built and tested (52 tests); goes into the game together with the new screens.",
+          "status": "in-progress",
+          "size": "L",
+          "owner": "Claude",
+          "now": "Feature builder (Claude): done in a background copy; waiting for the new screens to merge both"
+        },
+        {
+          "title": "Round 5: Tax rule and right-click",
+          "detail": "Three open questions in the Questions tab: when a Basic Need counts as supplied for Tax, whether happiness still scales Tax, and right-click vs right-drag.",
+          "status": "waiting",
+          "size": "S",
+          "owner": "Mariusz",
+          "blockedBy": "Your answers in the Questions tab"
+        },
+        {
+          "title": "Round 6: prices vs the Tax break-even",
+          "detail": "Building your rules showed prices settle near 2× while Tax breaks even at 1.25×, so importers lose money and exporters pass 100k early. One question in the Questions tab.",
+          "status": "waiting",
+          "size": "S",
+          "owner": "Mariusz",
+          "blockedBy": "Your answer in the Questions tab"
         }
       ]
     }
