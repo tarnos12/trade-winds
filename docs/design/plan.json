@@ -347,10 +347,11 @@
         },
         {
           "title": "Code cleanup: numbers into Balance, shared trade code",
-          "detail": "Move hard-coded numbers into the Balance asset, merge the duplicated trade code, add the missing tests.",
-          "status": "todo",
+          "detail": "Hard-coded numbers move into the Balance settings, duplicated code is merged, dead code goes, leftover texts are fixed (Special tab, Demolish warning, Castle Buying/Selling), and the Balance asset loses its old settings. Nothing in the game may play differently.",
+          "status": "in-progress",
           "size": "M",
-          "owner": "Claude"
+          "owner": "Claude",
+          "now": "Refactor developer (helper agent): cleaning up in a background copy; the scripted run must come out identical"
         },
         {
           "title": "Economy v2: your trade and price rules",
