@@ -40,7 +40,7 @@ trip; save/load after founding a Town mid-trade; cancel-upgrade conservation; re
 zero; research queue with a missing prerequisite.
 
 ## Dead code
-`Town.GoldSpentByCrown` never written; `UpgradeSec`, `ScoutHexesPerTick`, `EstateWinHappiness` unused;
+✅ (2026-11-30) `Town.GoldSpentByCrown`, `UpgradeSec` (now `UpgradeSecPerLevel`/`UpgradeSecMax`), `ScoutHexesPerTick`, `EstateWinHappiness` removed or put to use;
 `PeasantContent`/`BenchmarkKingdom`/`AutoPlayer` ship in the runtime assembly (move to a dev asmdef).
 
 ## Tools

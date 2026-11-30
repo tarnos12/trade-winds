@@ -121,7 +121,7 @@ namespace TradeWinds.Core
                 Orders = new CastleOrder[n],
                 Provisions = B.ProvisionsStart,
             };
-            for (int g = 0; g < n; g++) Castle.Orders[g] = new CastleOrder { Limit = 20 };
+            for (int g = 0; g < n; g++) Castle.Orders[g] = new CastleOrder { Limit = B.CastleOrderLimit };
             SetCastleStart("wood", B.CastleStartWood);
             SetCastleStart("stone", B.CastleStartStone);
             SetCastleStart("potato", B.CastleStartPotato);
@@ -147,11 +147,9 @@ namespace TradeWinds.Core
         {
             if (_revealed == null) return 0;
             int count = 0;
-            for (int dq = -radius; dq <= radius; dq++)
-            for (int dr = Math.Max(-radius, -dq - radius); dr <= Math.Min(radius, -dq + radius); dr++)
+            foreach (var h in Hex.Within(center, radius))
             {
                 if (count >= budget) break;
-                var h = new Hex(center.Q + dq, center.R + dr);
                 if (!Board.Contains(h)) continue;
                 int i = Board.Index(h);
                 if (_revealed[i]) continue;
@@ -265,8 +263,8 @@ namespace TradeWinds.Core
             Treasury -= B.TownFoundCost;
             town = NewTown(NextTownId++, h);
             town.Gold = B.TownStartGold;
-            if (Content.HasGood("wood")) town.Stock[Content.GoodIndex("wood")] = 60;
-            if (Content.HasGood("potato")) town.Stock[Content.GoodIndex("potato")] = 40;
+            foreach (var start in B.TownStartStock)
+                if (Content.HasGood(start.Id)) town.Stock[Content.GoodIndex(start.Id)] = start.Amount;
             Towns.Add(town);
             RoadVersion++; // Town centres count as road: cached routes must be found again.
             SyncFleets(town);
@@ -335,10 +333,18 @@ namespace TradeWinds.Core
 
         // ------------------------------------------------------------------ crown
 
-        public CommandResult CanGive(Town town)
+        /// <summary>Give and Take both need a finished Town and an elapsed Crown cooldown.</summary>
+        CommandResult CheckCrownReady(Town town)
         {
             if (!town.Built) return CommandResult.Fail("The Town isn't finished yet.");
             if (Tick - town.LastCrownTick < B.Ticks(B.CrownCooldownSec)) return CommandResult.Fail("Wait for the Crown cooldown.");
+            return CommandResult.Success;
+        }
+
+        public CommandResult CanGive(Town town)
+        {
+            var ready = CheckCrownReady(town);
+            if (!ready.Ok) return ready;
             if (Treasury < B.CrownTransfer) return CommandResult.Fail($"Needs {B.CrownTransfer:0} gold in the treasury.");
             return CommandResult.Success;
         }
@@ -358,8 +364,8 @@ namespace TradeWinds.Core
 
         public CommandResult CanTake(Town town)
         {
-            if (!town.Built) return CommandResult.Fail("The Town isn't finished yet.");
-            if (Tick - town.LastCrownTick < B.Ticks(B.CrownCooldownSec)) return CommandResult.Fail("Wait for the Crown cooldown.");
+            var ready = CheckCrownReady(town);
+            if (!ready.Ok) return ready;
             if (Tick - town.BuiltTick < B.Ticks(B.TakeMinTownAgeSec)) return CommandResult.Fail($"The Crown can Take only from a Town at least {B.TakeMinTownAgeSec / 60:0} minutes old.");
             if (town.TotalPopulation < B.TakeMinResidents) return CommandResult.Fail("The Town needs residents first.");
             if (town.Gold < B.CrownTransfer) return CommandResult.Fail($"The Town has less than {B.CrownTransfer:0} gold.");
@@ -568,7 +574,12 @@ namespace TradeWinds.Core
             foreach (var t in Towns)
                 if (Touches(h, t.Occupies)) return CommandResult.Fail("Too close to a Town — leave a gap.");
             if (Treasury < def.GoldCost) return CommandResult.Fail($"Needs {def.GoldCost:0} gold in the treasury.");
-            foreach (var m in def.MaterialCost)
+            return CheckCastleStock(def.MaterialCost);
+        }
+
+        CommandResult CheckCastleStock(GoodAmount[] cost)
+        {
+            foreach (var m in cost)
                 if (Castle.Stock[m.Good] < m.Amount)
                     return CommandResult.Fail($"Castle Stock needs {m.Amount:0} {Content.Goods[m.Good].Name} (has {Castle.Stock[m.Good]:0}).");
             return CommandResult.Success;
@@ -600,10 +611,7 @@ namespace TradeWinds.Core
             var next = b.Def.UpgradeTo(b.Level + 1);
             if (next == null) return CommandResult.Fail("No further upgrades.");
             if (Treasury < next.GoldCost) return CommandResult.Fail($"Needs {next.GoldCost:0} gold in the treasury.");
-            foreach (var m in next.MaterialCost)
-                if (Castle.Stock[m.Good] < m.Amount)
-                    return CommandResult.Fail($"Castle Stock needs {m.Amount:0} {Content.Goods[m.Good].Name} (has {Castle.Stock[m.Good]:0}).");
-            return CommandResult.Success;
+            return CheckCastleStock(next.MaterialCost);
         }
 
         public CommandResult UpgradeCastleBuilding(CastleBuilding b)

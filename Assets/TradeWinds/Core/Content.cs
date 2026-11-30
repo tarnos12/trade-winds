@@ -180,6 +180,14 @@ namespace TradeWinds.Core
         public string Tip;
     }
 
+    /// <summary>A Good id and an amount (start Stock).</summary>
+    [Serializable]
+    public sealed class StartGood
+    {
+        public string Id;
+        public double Amount;
+    }
+
     /// <summary>Tuning numbers. Defaults are the web version's tuned values (see GDD.md).</summary>
     [Serializable]
     public sealed class Balance
@@ -212,6 +220,19 @@ namespace TradeWinds.Core
         public double RoyalTraderCapacity = 10;
         public double CastleSellPriceMultiplier = 1.0;
         public double ProvisionsStart = 15;
+        /// <summary>The Castle's order Limit for every Good when a realm starts.</summary>
+        public double CastleOrderLimit = 20;
+        /// <summary>How much the Castle panel's -/+ buttons change an order Limit.</summary>
+        public double CastleOrderLimitStep = 10;
+        /// <summary>Provisioner: potato spent and provisions made per batch.</summary>
+        public double ProvisionerPotato = 2;
+        public double ProvisionerYield = 1;
+        /// <summary>Advanced Provisioner: potato and fish spent and provisions made per batch.</summary>
+        public double AdvancedProvisionerPotato = 1;
+        public double AdvancedProvisionerFish = 1;
+        public double AdvancedProvisionerYield = 2;
+        /// <summary>Provisions a Scout takes from the Castle per refill step.</summary>
+        public double ScoutRefillStep = 0.5;
         public double ProvisionsCap = 30;
         public double ProvisionerSec = 3;
         public double ProvisionerBuyLimit = 40;
@@ -224,12 +245,13 @@ namespace TradeWinds.Core
         public int ScoutRevealRadius = 2;
         public int ScoutSearchRadius = 8;
         public double ScoutCarry = 10;
-        public double ScoutHexesPerTick = 1;
         public int ScoutPauseTicks = 4;
 
         // Towns
         public double TownFoundCost = 1000;
         public double TownStartGold = 1000;
+        /// <summary>Goods a newly founded Town starts with in Stock.</summary>
+        public StartGood[] TownStartStock = { new StartGood { Id = "wood", Amount = 60 }, new StartGood { Id = "potato", Amount = 40 } };
         public int TownCap = 4;
         public double TownBuildSec = 10;
         public double TownSellGraceSec = 30;
@@ -242,7 +264,9 @@ namespace TradeWinds.Core
         // Production
         public double BatchSec = 16;
         public double ProducerStoreCap = 30;
-        public double UpgradeSec = 4;
+        /// <summary>An upgrade takes the building's build time plus this many seconds per level above the first (target level - 1), at most <see cref="UpgradeSecMax"/>.</summary>
+        public double UpgradeSecPerLevel = 2;
+        public double UpgradeSecMax = 20;
 
         // People
         public double BasicHappy = 70;
@@ -265,11 +289,19 @@ namespace TradeWinds.Core
         public double InputBufferSec = 60;
         /// <summary>Construction leaves this many game-seconds of residents' Basic Needs in Stock.</summary>
         public double BasicReserveSec = 60;
-        public double EstateWinHappiness = 99.5;
+        /// <summary>A Town is short of a Basic Need it produces when Stock holds under this many game-minutes of its residents' use: that producer is staffed first.</summary>
+        public double ShortCoverMin = 2;
 
         // Porters
         public double PorterCapacity = 10;
         public double PorterSecPerHex = 1;
+        /// <summary>Porter job weights when delivering to buildings: house Basic Needs, house Luxuries, Processor inputs.</summary>
+        public double PorterWeightBasic = 2;
+        public double PorterWeightLuxury = 1;
+        public double PorterWeightInput = 1.5;
+        /// <summary>A building is topped up only when its gap is at least min(<see cref="PorterMinGap"/>, <see cref="PorterMinGapShare"/> x its buffer target).</summary>
+        public double PorterMinGap = 1;
+        public double PorterMinGapShare = 0.5;
 
         // Prices
         // Prices (owner, 2026-10-14): asking price = base price × Sales pressure, between these multipliers.

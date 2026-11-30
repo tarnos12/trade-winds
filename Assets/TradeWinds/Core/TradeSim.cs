@@ -271,11 +271,17 @@ namespace TradeWinds.Core
         public static double Shortfall(World world, Town town, int good) =>
             BuyTarget(world, town, good) - town.Stock[good] - town.Inbound[good];
 
+        /// <summary>A Town sells only once it is finished and its sell grace period has passed.</summary>
+        static bool CanSell(World world, Town town)
+        {
+            var b = world.Content.Balance;
+            return town.Built && world.Tick - town.BuiltTick >= b.Ticks(b.TownSellGraceSec);
+        }
+
         /// <summary>What a Town is willing to sell: Stock above its own buy target.</summary>
         public static double Surplus(World world, Town town, int good)
         {
-            var b = world.Content.Balance;
-            if (!town.Built || world.Tick - town.BuiltTick < b.Ticks(b.TownSellGraceSec)) return 0;
+            if (!CanSell(world, town)) return 0;
             return town.Stock[good] - BuyTarget(world, town, good);
         }
 
@@ -283,8 +289,8 @@ namespace TradeWinds.Core
         /// Luxuries — only Basic Needs and construction materials are held back.</summary>
         public static double CrownSurplus(World world, Town town, int good)
         {
+            if (!CanSell(world, town)) return 0;
             var b = world.Content.Balance;
-            if (!town.Built || world.Tick - town.BuiltTick < b.Ticks(b.TownSellGraceSec)) return 0;
             double hold = ConstructionOutstanding(world, town, good);
             if (TownUsesAsBasic(world, town, good)) hold += Math.Max(b.BuyFloor, town.ConsumptionPerMin[good] * b.BuyCoverMin);
             return town.Stock[good] - hold;
@@ -323,6 +329,9 @@ namespace TradeWinds.Core
 
         // ------------------------------------------------------------------ town dispatch
 
+        /// <summary>Reused every call (the sim is single-threaded) so dispatch allocates nothing.</summary>
+        static readonly List<(int good, double gap)> _candidates = new List<(int good, double gap)>();
+
         static void TryDispatch(World world, Town buyer)
         {
             var content = world.Content;
@@ -338,7 +347,8 @@ namespace TradeWinds.Core
                     if (t.State == TraderState.Idle) { free = t; break; }
                 if (free == null) return;
 
-                var candidates = new List<(int good, double gap)>();
+                var candidates = _candidates;
+                candidates.Clear();
                 for (int g = 0; g < content.GoodCount; g++)
                 {
                     if (LayerOf(world, buyer, g) != layer) continue;

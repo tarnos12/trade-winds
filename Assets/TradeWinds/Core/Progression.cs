@@ -15,19 +15,19 @@ namespace TradeWinds.Core
             if (!world.Content.HasGood("potato")) return;
             int potato = world.Content.GoodIndex("potato");
 
-            if (castle.Find("provisioner") != null && castle.Provisions + 1 <= b.ProvisionsCap && Spare(world, potato) >= 2)
+            if (castle.Find("provisioner") != null && castle.Provisions + b.ProvisionerYield <= b.ProvisionsCap && Spare(world, potato) >= b.ProvisionerPotato)
             {
-                castle.Stock[potato] -= 2;
-                castle.Provisions += 1;
+                castle.Stock[potato] -= b.ProvisionerPotato;
+                castle.Provisions += b.ProvisionerYield;
             }
-            if (world.Content.HasGood("fish") && castle.Find("advanced_provisioner") != null && castle.Provisions + 2 <= b.ProvisionsCap)
+            if (world.Content.HasGood("fish") && castle.Find("advanced_provisioner") != null && castle.Provisions + b.AdvancedProvisionerYield <= b.ProvisionsCap)
             {
                 int fish = world.Content.GoodIndex("fish");
-                if (Spare(world, potato) >= 1 && Spare(world, fish) >= 1)
+                if (Spare(world, potato) >= b.AdvancedProvisionerPotato && Spare(world, fish) >= b.AdvancedProvisionerFish)
                 {
-                    castle.Stock[potato] -= 1;
-                    castle.Stock[fish] -= 1;
-                    castle.Provisions += 2;
+                    castle.Stock[potato] -= b.AdvancedProvisionerPotato;
+                    castle.Stock[fish] -= b.AdvancedProvisionerFish;
+                    castle.Provisions += b.AdvancedProvisionerYield;
                 }
             }
         }
@@ -225,9 +225,9 @@ namespace TradeWinds.Core
                     return;
 
                 case ScoutState.Refilling:
-                    if (s.Carry < b.ScoutCarry && castle.Provisions >= 0.5)
+                    if (s.Carry < b.ScoutCarry && castle.Provisions >= b.ScoutRefillStep)
                     {
-                        double add = Math.Min(0.5, Math.Min(b.ScoutCarry - s.Carry, castle.Provisions));
+                        double add = Math.Min(b.ScoutRefillStep, Math.Min(b.ScoutCarry - s.Carry, castle.Provisions));
                         s.Carry += add;
                         castle.Provisions -= add;
                         return;
@@ -306,10 +306,8 @@ namespace TradeWinds.Core
             Hex? best = null;
             int bestScore = 0, bestDist = int.MaxValue;
             int r = b.ScoutSearchRadius;
-            for (int dq = -r; dq <= r; dq++)
-            for (int dr = Math.Max(-r, -dq - r); dr <= Math.Min(r, -dq + r); dr++)
+            foreach (var h in Hex.Within(s.Flag, r))
             {
-                var h = new Hex(s.Flag.Q + dq, s.Flag.R + dr);
                 if (!world.Board.Contains(h) || !world.IsRevealed(h) || !world.Board.IsPassable(h)) continue;
                 int score = FogAround(world, h, b.ScoutRevealRadius);
                 if (score == 0) continue;
@@ -327,10 +325,8 @@ namespace TradeWinds.Core
         static int FogAround(World world, Hex c, int radius)
         {
             int n = 0;
-            for (int dq = -radius; dq <= radius; dq++)
-            for (int dr = Math.Max(-radius, -dq - radius); dr <= Math.Min(radius, -dq + radius); dr++)
+            foreach (var h in Hex.Within(c, radius))
             {
-                var h = new Hex(c.Q + dq, c.R + dr);
                 if (world.Board.Contains(h) && !world.IsRevealed(h)) n++;
             }
             return n;

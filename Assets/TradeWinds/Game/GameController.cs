@@ -224,7 +224,7 @@ namespace TradeWinds.Game
         {
             if (_tariffSamples.Count < 2) return 0;
             var first = _tariffSamples.Peek();
-            double minutes = (World.Tick - first.tick) / 120.0;
+            double minutes = (World.Tick - first.tick) / (60.0 * World.Content.Balance.TicksPerSecond);
             return minutes > 0 ? (World.LifetimeTariff - first.tariff) / minutes : 0;
         }
 

@@ -41,7 +41,7 @@ namespace TradeWinds.Core
         public bool built; public long builtTick; public double gold;
         public double[] stock, price, inbound, population, happiness, satisfaction; public int[] ticksOverTarget;
         public double[] salesAdj; public long[] lastSoldTick;
-        public double upkeepPaid, goldSpentByCrown, taxPerMin, tariffPerMin;
+        public double upkeepPaid, taxPerMin, tariffPerMin;
         public double crownModifier; public long crownModifierUntil, lastCrownTick; public double goldTaken;
         public double taxEarned, salesIncome, purchaseSpend, tariffGenerated, goodsSold, goodsBought;
         public List<BuildingDto> buildings = new List<BuildingDto>();
@@ -212,7 +212,7 @@ namespace TradeWinds.Core
                 built = t.Built, builtTick = t.BuiltTick, gold = t.Gold,
                 stock = Copy(t.Stock), price = Copy(t.Price), inbound = Copy(t.Inbound),
                 salesAdj = Copy(t.SalesAdj), lastSoldTick = (long[])t.LastSoldTick.Clone(),
-                upkeepPaid = t.UpkeepPaid, goldSpentByCrown = t.GoldSpentByCrown, taxPerMin = t.TaxPerMin, tariffPerMin = t.TariffPerMin,
+                upkeepPaid = t.UpkeepPaid, taxPerMin = t.TaxPerMin, tariffPerMin = t.TariffPerMin,
                 population = Copy(t.Population), happiness = Copy(t.Happiness), ticksOverTarget = (int[])t.TicksOverTarget.Clone(),
                 satisfaction = new double[4 * n],
                 crownModifier = t.CrownModifier, crownModifierUntil = t.CrownModifierUntil, lastCrownTick = t.LastCrownTick,
@@ -367,7 +367,6 @@ namespace TradeWinds.Core
             t.UpkeepPaid = d.upkeepPaid;
             t.TaxPerMin = d.taxPerMin;
             t.TariffPerMin = d.tariffPerMin;
-            t.GoldSpentByCrown = d.goldSpentByCrown;
             Array.Copy(d.population, t.Population, 4);
             Array.Copy(d.happiness, t.Happiness, 4);
             Array.Copy(d.ticksOverTarget, t.TicksOverTarget, 4);

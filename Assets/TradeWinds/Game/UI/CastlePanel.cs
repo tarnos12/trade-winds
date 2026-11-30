@@ -35,7 +35,7 @@ namespace TradeWinds.Game
             {
                 var def = content.Building("research_center");
                 var place = Ui.Button("Place Research Center", () => game.SelectTool(ToolKind.Building, def));
-                _hud.Hint(place, $"{def.GoldCost:0} gold + 20 stone + 10 wood from the Castle Stock. Research is paused until it stands next to the Castle.");
+                _hud.Hint(place, $"{def.GoldCost:0} gold + {MaterialText(content, def)} from the Castle Stock. Research is paused until it stands next to the Castle.");
                 Root.Add(Ui.Row(Ui.Text("No Research Center — research is paused.", 13, false, Palette.Warn), place));
             }
             else
@@ -61,7 +61,7 @@ namespace TradeWinds.Game
                 var def = content.Building(id);
                 if (castle.Find(id) != null || !w.IsUnlocked(def)) continue;
                 var btn = Ui.Button($"Place {def.Name} ({def.GoldCost:0}g)", () => game.SelectTool(ToolKind.Building, def));
-                _hud.Hint(btn, id == "provisioner" ? "Turns 2 potato into 1 provision; the King starts buying potato." : "Turns fish + potato into 2 provisions.");
+                _hud.Hint(btn, id == "provisioner" ? $"Turns {bal.ProvisionerPotato:0} potato into {bal.ProvisionerYield:0} provision; the King starts buying potato." : $"Turns {bal.AdvancedProvisionerFish:0} fish + {bal.AdvancedProvisionerPotato:0} potato into {bal.AdvancedProvisionerYield:0} provisions.");
                 Root.Add(btn);
             }
             foreach (var s in w.Scouts)
@@ -89,18 +89,25 @@ namespace TradeWinds.Game
                 var name = Ui.Text($"{content.Goods[g].Name}: {castle.Stock[g]:0}" + (castle.Inbound[g] > 0.5 ? $" (+{castle.Inbound[g]:0})" : "") + (need > 0 ? $"  research needs {need:0}" : ""), 12);
                 name.style.width = 190;
                 row.Add(name);
-                var buy = Ui.Button(o.Buy ? "Buy *" : "Buy", () => { w.SetCastleOrder(good, !o.Buy, o.Sell, o.Limit); _hud.MarkDirty(); });
+                var buy = Ui.Button(o.Buy ? "Buying ✓" : "Buy", () => { w.SetCastleOrder(good, !o.Buy, o.Sell, o.Limit); _hud.MarkDirty(); });
                 Ui.Highlight(buy, o.Buy);
-                var sell = Ui.Button(o.Sell ? "Sell *" : "Sell", () => { w.SetCastleOrder(good, o.Buy, !o.Sell, o.Limit); _hud.MarkDirty(); });
+                var sell = Ui.Button(o.Sell ? "Selling ✓" : "Sell", () => { w.SetCastleOrder(good, o.Buy, !o.Sell, o.Limit); _hud.MarkDirty(); });
                 Ui.Highlight(sell, o.Sell);
                 row.Add(buy);
                 row.Add(sell);
-                row.Add(Ui.Button("-", () => { w.SetCastleOrder(good, o.Buy, o.Sell, o.Limit - 10); _hud.MarkDirty(); }));
+                row.Add(Ui.Button("-", () => { w.SetCastleOrder(good, o.Buy, o.Sell, o.Limit - bal.CastleOrderLimitStep); _hud.MarkDirty(); }));
                 row.Add(Ui.Text($"{o.Limit:0}", 12));
-                row.Add(Ui.Button("+", () => { w.SetCastleOrder(good, o.Buy, o.Sell, o.Limit + 10); _hud.MarkDirty(); }));
+                row.Add(Ui.Button("+", () => { w.SetCastleOrder(good, o.Buy, o.Sell, o.Limit + bal.CastleOrderLimitStep); _hud.MarkDirty(); }));
                 list.Add(row);
             }
             Root.Add(list);
+        }
+
+        static string MaterialText(Content content, BuildingDef def)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (var m in def.MaterialCost) parts.Add($"{m.Amount:0} {content.Goods[m.Good].Name.ToLower()}");
+            return string.Join(" + ", parts);
         }
 
         static bool Known(World w, int g)

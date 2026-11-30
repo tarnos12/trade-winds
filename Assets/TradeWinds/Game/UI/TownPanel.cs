@@ -40,14 +40,14 @@ namespace TradeWinds.Game
             var lvlBtn = Ui.Button(levelText, () => { _hud.Report(w.LevelUp(t)); _hud.MarkDirty(); }, level.Ok);
             _hud.Hint(lvlBtn, level.Ok ? "More building slots, Traders and Porters. Paid from the Town's purse." : level.Reason);
             var give = w.CanGive(t);
-            var giveBtn = Ui.Button("Give 1000", () => { _hud.Report(w.Give(t)); _hud.MarkDirty(); }, give.Ok);
-            _hud.Hint(giveBtn, give.Ok ? "Treasury > Town: +10 happiness for a minute." : give.Reason);
+            var giveBtn = Ui.Button($"Give {bal.CrownTransfer:0}", () => { _hud.Report(w.Give(t)); _hud.MarkDirty(); }, give.Ok);
+            _hud.Hint(giveBtn, give.Ok ? $"Treasury > Town: +{bal.GiveHappiness:0} happiness for {bal.CrownEffectSec / 60:0.#} min." : give.Reason);
             var take = w.CanTake(t);
-            var takeBtn = Ui.Button("Take 1000", () => { _hud.Report(w.Take(t)); _hud.MarkDirty(); }, take.Ok);
-            _hud.Hint(takeBtn, take.Ok ? "Town > Treasury: −30 happiness for a minute (mood and Tax, not housing)." : take.Reason);
+            var takeBtn = Ui.Button($"Take {bal.CrownTransfer:0}", () => { _hud.Report(w.Take(t)); _hud.MarkDirty(); }, take.Ok);
+            _hud.Hint(takeBtn, take.Ok ? $"Town > Treasury: −{-bal.TakeHappiness:0} happiness for {bal.CrownEffectSec / 60:0.#} min (mood and Tax, not housing)." : take.Reason);
             Root.Add(Ui.Row(lvlBtn, giveBtn, takeBtn));
             double crown = t.CrownEffect(w.Tick);
-            if (crown != 0) Root.Add(Ui.Text($"Crown effect {crown:+0;-0} happiness for {(t.CrownModifierUntil - w.Tick) / 2}s", 12, false, crown > 0 ? Palette.Good : Palette.Bad));
+            if (crown != 0) Root.Add(Ui.Text($"Crown effect {crown:+0;-0} happiness for {(t.CrownModifierUntil - w.Tick) / bal.TicksPerSecond}s", 12, false, crown > 0 ? Palette.Good : Palette.Bad));
 
             // People
             bool anyHouse = false;
@@ -167,7 +167,7 @@ namespace TradeWinds.Game
             }
             if (b.IsWorkplace)
                 row.Add(Ui.Button(b.Priority ? "Unstar" : "* Priority", () => { w.TogglePriority(b); _hud.MarkDirty(); }));
-            var demolish = Ui.Button("Demolish", () => _hud.Confirm($"Demolish the {b.Def.Name}? Gold is refunded; materials are lost.", () =>
+            var demolish = Ui.Button("Demolish", () => _hud.Confirm($"Demolish the {b.Def.Name}? Its gold ({b.Def.GoldCost:0}) is refunded; anything cut off from {b.Town.Name}'s centre goes too. Materials are lost.", () =>
             {
                 w.DestroyBuilding(b, out _);
                 game.SelectTown(b.Town);
