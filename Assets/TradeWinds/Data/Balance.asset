@@ -30,7 +30,7 @@ MonoBehaviour:
     CrownEffectSec: 60
     TakeMinTownAgeSec: 300
     TakeMinResidents: 2
-    CastleStartWood: 40
+    CastleStartWood: 80
     CastleStartStone: 40
     CastleStartPotato: 10
     RoyalTraders: 10
@@ -116,7 +116,7 @@ MonoBehaviour:
     PriceFallMinutes:
     - 5
     - 55
-    SalesActiveSec: 30
+    SalesActiveSec: 15
     PriceSampleSec: 2
     FlowMemorySec: 300
     TraderCapacity: 10

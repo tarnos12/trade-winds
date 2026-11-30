@@ -80,10 +80,10 @@ namespace TradeWinds.Core
             var hut = House("hut", "Hut", Tier.Peasant, 300, L(A("wood", 10)), null);
             hut.Upgrades = new[]
             {
-                Up(2, "r_hut2", 100, L(A("wood", 30), A("planks", 10)), UpgradeEffect.HouseCapacity, 1),
-                Up(3, "r_hut3", 250, L(A("stone", 30), A("planks", 20), A("stone_tools", 5)), UpgradeEffect.HouseCapacity, 1),
-                Up(4, "r_hut4", 500, L(A("bricks", 30), A("stone", 20), A("stone_tools", 10)), UpgradeEffect.BasicUse, 0.7),
-                Up(5, "r_hut5", 900, L(A("bricks", 60), A("iron", 30), A("iron_tool", 10)), UpgradeEffect.LuxuryUse, 0.7),
+                Up(2, "r_hut2", 3000, L(A("wood", 30), A("planks", 10)), UpgradeEffect.HouseCapacity, 1),
+                Up(3, "r_hut3", 4500, L(A("stone", 30), A("planks", 20), A("stone_tools", 5)), UpgradeEffect.HouseCapacity, 1),
+                Up(4, "r_hut4", 6000, L(A("bricks", 30), A("stone", 20), A("stone_tools", 10)), UpgradeEffect.BasicUse, 0.7),
+                Up(5, "r_hut5", 8000, L(A("bricks", 60), A("iron", 30), A("iron_tool", 10)), UpgradeEffect.LuxuryUse, 0.7),
             };
             House("cottage", "Cottage", Tier.Worker, 90, L(A("wood", 30), A("stone", 20), A("planks", 5)), "r_cottage");
             House("manor", "Manor", Tier.Burgher, 220, L(A("wood", 40), A("stone", 30), A("planks", 10), A("bricks", 10)), "r_manor");
@@ -122,7 +122,7 @@ namespace TradeWinds.Core
             Extractor("gold_mine", "Gold Mine", Tier.Worker, Terrain.Gold, "gold", 4, 120, L(A("planks", 15), A("stone", 15)), "r_gold_mine");
             var wCost = L(A("wood", 20), A("stone", 10), A("planks", 5));
             Processor("mill", "Mill", Tier.Worker, "flour", 4, L(A("grain", 1)), 90, wCost, "r_mill");
-            Processor("bakery", "Bakery", Tier.Worker, "bread", 4, L(A("flour", 1)), 90, wCost, "r_bakery");
+            Processor("bakery", "Bakery", Tier.Worker, "bread", 5, L(A("flour", 1)), 90, wCost, "r_bakery");
             Processor("brewery", "Brewery", Tier.Worker, "mead", 4, L(A("grain", 1)), 90, wCost, "r_brewery");
             Processor("brickworks", "Brickworks", Tier.Worker, "bricks", 4, L(A("clay", 1)), 90, wCost, "r_brickworks");
             Processor("tailoring", "Tailoring", Tier.Worker, "clothes", 4, L(A("wool", 1)), 90, wCost, "r_tailoring");
@@ -163,13 +163,15 @@ namespace TradeWinds.Core
             });
 
             // ---- Needs (per person per game-minute; GDD §7 matrix)
-            const double basic = 1.08, lux = 0.6;
+            // Balance pass 1 (2026-11-30): 60% of the web version's amounts (were potato 1.3, wood 0.9, basic 1.08, Luxury 0.6), so
+            // Kingdom output covers demand and Tax (derived below) grows Purses more slowly.
+            const double basic = 0.65, lux = 0.35;
             var tiers = new[]
             {
                 new TierNeeds
                 {
                     Tier = Tier.Peasant,
-                    Basic = L(A("potato", 1.3), A("wood", 0.9)), Luxury = L(A("fish", lux), A("wool", lux)),
+                    Basic = L(A("potato", 0.8), A("wood", 0.55)), Luxury = L(A("fish", lux), A("wool", lux)),
                 },
                 new TierNeeds
                 {
@@ -205,9 +207,18 @@ namespace TradeWinds.Core
             }
 
             // ---- Research
+            // Balance pass 1 (2026-11-30): every node costs 3× the materials written below (the web version's amounts),
+            // so a run to Victory lasts about 3.5–4 game-hours instead of under 3.
+            const double researchCostScale = 3;
+            GoodAmount[] Scaled(GoodAmount[] mats)
+            {
+                var r = new GoodAmount[mats.Length];
+                for (int i = 0; i < mats.Length; i++) r[i] = new GoodAmount(mats[i].Good, mats[i].Amount * researchCostScale);
+                return r;
+            }
             var research = new List<ResearchNode>();
             void R(string id, string name, ResearchBand band, GoodAmount[] mats, string[] req = null, Modifier mod = Modifier.None, double value = 0, string desc = null) =>
-                research.Add(new ResearchNode { Id = id, Name = name, Band = band, Materials = mats, Requires = req ?? new string[0], Modifier = mod, Value = value, Description = desc });
+                research.Add(new ResearchNode { Id = id, Name = name, Band = band, Materials = Scaled(mats), Requires = req ?? new string[0], Modifier = mod, Value = value, Description = desc });
 
             // Peasant band
             R("r_fishery", "Fishery", ResearchBand.Peasant, L(A("wood", 15), A("potato", 10)), desc: "Unlocks the Fishery (fish hex).");
