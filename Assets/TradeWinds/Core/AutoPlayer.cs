@@ -179,7 +179,9 @@ namespace TradeWinds.Core
             foreach (var b in town.Buildings)
             {
                 if (!b.IsHouse || !b.Built) continue;
-                if (town.Gold < 1200) return;
+                // Keep 1,200 gold after paying, so an upgrade never empties the Purse its residents' Goods are bought from.
+                var next = b.Def.UpgradeTo(b.Level + 1);
+                if (town.Gold < 1200 + (next?.GoldCost ?? 0)) return;
                 if (w.CanUpgrade(b).Ok)
                 {
                     w.StartUpgrade(b);
