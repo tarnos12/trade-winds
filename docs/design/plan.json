@@ -347,11 +347,10 @@
         },
         {
           "title": "Code cleanup: numbers into Balance, shared trade code",
-          "detail": "Hard-coded numbers move into the Balance settings, duplicated code is merged, dead code goes, leftover texts are fixed (Special tab, Demolish warning, Castle Buying/Selling), and the Balance asset loses its old settings. Nothing in the game may play differently.",
-          "status": "in-progress",
+          "detail": "Done: numbers moved into the Balance settings, duplicated checks merged, dead code removed, leftover texts fixed (Special tab, Demolish warning, Castle Buying/Selling), Balance asset cleaned. The scripted run came out byte-identical.",
+          "status": "done",
           "size": "M",
-          "owner": "Claude",
-          "now": "Refactor developer (helper agent): cleaning up in a background copy; the scripted run must come out identical"
+          "owner": "Claude"
         },
         {
           "title": "Economy v2: your trade and price rules",
@@ -384,11 +383,17 @@
         },
         {
           "title": "Tax per house, buyer price cap, right-click",
-          "detail": "Your round 5–6 answers: each house pays Tax only while its Basic Needs are 80% supplied, plus a bonus per Luxury; happiness no longer changes Tax; Towns won't pay over 1.25× base for their residents' Goods unless starving; right-click cancels the tool.",
-          "status": "waiting",
+          "detail": "In the game: a house pays Tax only while its Basic Needs are 80% supplied, plus a bonus per Luxury; happiness no longer changes Tax; Towns won't pay over 1.25× base for their residents' Goods unless starving; right-click cancels the tool. 54 tests; Victory at 165 game-minutes.",
+          "status": "done",
           "size": "M",
-          "owner": "Claude",
-          "blockedBy": "The code cleanup merging first (it changes the same files)"
+          "owner": "Claude"
+        },
+        {
+          "title": "Balance pass: importers, Tariff income, rich Towns",
+          "detail": "Your rules are all in; the numbers need tuning (you asked me to test and find good numbers). In the scripted run importing Towns still run dry (118 Gives), the Crown's Tariff fell to 185k by Victory, the richest Purse passes 100k at about 2h20, and the Aristocrat Estate dips after Victory. Figures in docs/guides/balance.md.",
+          "status": "todo",
+          "size": "M",
+          "owner": "Claude"
         }
       ]
     }
