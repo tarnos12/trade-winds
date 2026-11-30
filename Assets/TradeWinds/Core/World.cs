@@ -56,6 +56,10 @@ namespace TradeWinds.Core
 
         public readonly Stats Stats = new Stats();
         public readonly List<string> Events = new List<string>();
+        /// <summary>Kingdom-average price history per Good (Goods list graph).</summary>
+        public PriceHistory Prices;
+        /// <summary>Sales of the last few minutes (Resource Flow).</summary>
+        public readonly List<TradeRecord> TradeLog = new List<TradeRecord>();
 
         internal int NextTownId = 1;
         internal int NextBuildingId = 1;
@@ -69,6 +73,7 @@ namespace TradeWinds.Core
             Pathing = new Pathing(this);
             Treasury = content.Balance.StartTreasury;
             Stats.GoodsTraded = new double[content.GoodCount];
+            Prices = new PriceHistory(content.GoodCount);
             ResearchConsumed = new double[content.GoodCount];
             if (castle.HasValue) CreateCastle(castle.Value);
         }
@@ -80,6 +85,7 @@ namespace TradeWinds.Core
         {
             foreach (var town in Towns) TownSim.Tick(this, town);
             TradeSim.Tick(this);
+            Market.Tick(this);
             if (Castle != null)
             {
                 CastleSim.Tick(this);
@@ -281,6 +287,7 @@ namespace TradeWinds.Core
                 Price = new double[n],
                 Inbound = new double[n],
                 ConsumptionPerMin = new double[n],
+                ProductionPerMin = new double[n],
                 Name = "Town #" + id,
             };
             town.SalesAdj = new double[n];
@@ -625,13 +632,70 @@ namespace TradeWinds.Core
         {
             if (!Board.Contains(h)) return CommandResult.Fail("Outside the board.");
             if (!IsRevealed(h)) return CommandResult.Fail("Unexplored: send a Scout (Castle panel).");
-            if (!Board.IsPassable(h)) return CommandResult.Fail("Roads can't cross water or mountains.");
+            if (!Board.IsPassable(h)) return CommandResult.Fail(IsWater(h) ? "Water needs a bridge (Tools tab)." : "Roads can't cross mountains.");
             if (Roads.Contains(h)) return CommandResult.Fail("Already a road.");
             if (Treasury < B.RoadCostPerHex) return CommandResult.Fail("Not enough gold in the treasury.");
             Treasury -= B.RoadCostPerHex;
             Roads.Add(h);
             RoadVersion++;
             return CommandResult.Success;
+        }
+
+        static bool IsWaterTerrain(Terrain t) => t == Terrain.Water || t == Terrain.Fish;
+        bool IsWater(Hex h) => Board.Contains(h) && IsWaterTerrain(Board[h]);
+
+        /// <summary>Is there a road or bridge on this hex (bridges are roads on water)?</summary>
+        public bool IsBridge(Hex h) => Roads.Contains(h) && IsWater(h);
+
+        /// <summary>A Bridge: a road across up to <see cref="Balance.MaxBridgeLength"/> water hexes between land.
+        /// Each bridge hex must touch land or another bridge hex, and never stands on a Fishery's hex.</summary>
+        public CommandResult CanBuildBridge(Hex h)
+        {
+            if (!Board.Contains(h)) return CommandResult.Fail("Outside the board.");
+            if (!IsRevealed(h)) return CommandResult.Fail("Unexplored: send a Scout (Castle panel).");
+            if (!IsWater(h)) return CommandResult.Fail("Bridges go on water; use a road on land.");
+            if (Roads.Contains(h)) return CommandResult.Fail("Already a bridge.");
+            if (IsOccupied(h)) return CommandResult.Fail("A Fishery works this water.");
+            bool anchored = false;
+            for (int d = 0; d < 6; d++)
+            {
+                var n = h.Neighbor(d);
+                if (!Board.Contains(n)) continue;
+                if (!IsWater(n) && Board.IsPassable(n)) anchored = true;
+                if (IsBridge(n)) anchored = true;
+            }
+            if (!anchored) return CommandResult.Fail("A bridge must start from land or another bridge.");
+            if (BridgeSpan(h) > B.MaxBridgeLength) return CommandResult.Fail($"Bridges cross at most {B.MaxBridgeLength} water hexes.");
+            if (Treasury < B.BridgeCostPerHex) return CommandResult.Fail($"Needs {B.BridgeCostPerHex:0} gold in the treasury.");
+            return CommandResult.Success;
+        }
+
+        public CommandResult BuildBridge(Hex h)
+        {
+            var check = CanBuildBridge(h);
+            if (!check.Ok) return check;
+            Treasury -= B.BridgeCostPerHex;
+            Roads.Add(h);
+            RoadVersion++;
+            return CommandResult.Success;
+        }
+
+        /// <summary>Bridge hexes connected to <paramref name="h"/> (counting h itself as one).</summary>
+        int BridgeSpan(Hex h)
+        {
+            var seen = new HashSet<Hex> { h };
+            var stack = new Stack<Hex>();
+            stack.Push(h);
+            while (stack.Count > 0)
+            {
+                var cur = stack.Pop();
+                for (int d = 0; d < 6; d++)
+                {
+                    var n = cur.Neighbor(d);
+                    if (IsBridge(n) && seen.Add(n)) stack.Push(n);
+                }
+            }
+            return seen.Count;
         }
 
         public CommandResult RemoveRoad(Hex h)

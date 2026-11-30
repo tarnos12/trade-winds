@@ -3,18 +3,20 @@ using System.Collections.Generic;
 
 namespace TradeWinds.Core
 {
-    /// <summary>Traders between Towns (and the Castle): buying decisions, travel, and the Crown's Tariff (GDD §8–§10).</summary>
+    /// <summary>Traders between Towns (and the Castle): choosing a seller, travel, paying on arrival, the
+    /// Crown's Tariff and each Town's asking prices (GDD §8–§10; owner picks 2026-10-14c/e/f).</summary>
+    /// <remarks>
+    /// A trip: the buyer hands its Trader the gold and the seller sets the Goods aside at once, so they are
+    /// there on arrival. On arrival the Trader pays: the seller keeps 70% and the Crown takes 30% (Tariff).
+    /// Royal Traders and the Castle's own sales pay no Tariff. A Trader also carries its home's surplus out
+    /// (Back-haul) and sells it on arrival if the visited Town can pay.
+    /// </remarks>
     public static class TradeSim
     {
         public static void Tick(World world)
         {
             foreach (var town in world.Towns) town.CacheTick = -1;
-            EaseSalesPressure(world);
-            TickInner(world);
-        }
-
-        static void TickInner(World world)
-        {
+            UpdatePrices(world);
             foreach (var town in world.Towns)
                 foreach (var trader in town.Traders)
                     Advance(world, trader);
@@ -37,14 +39,7 @@ namespace TradeWinds.Core
             switch (t.State)
             {
                 case TraderState.Outbound:
-                    if (t.CarryGood >= 0 && t.Seller != null)
-                    {
-                        // Back-haul arrives: the seller already paid at dispatch.
-                        t.Seller.Stock[t.CarryGood] = Math.Min(b.StockCap, t.Seller.Stock[t.CarryGood] + t.CarryAmount);
-                        t.Seller.Inbound[t.CarryGood] -= t.CarryAmount;
-                    }
-                    t.CarryGood = -1;
-                    t.CarryAmount = 0;
+                    Arrive(world, t);
                     t.State = TraderState.Loading;
                     t.PhaseEndTick = world.Tick + LoadTicks(b, t.Amount);
                     break;
@@ -57,48 +52,162 @@ namespace TradeWinds.Core
                     t.PhaseEndTick = world.Tick + LoadTicks(b, t.Amount);
                     break;
                 case TraderState.Unloading:
-                    if (t.IsRoyal)
-                    {
-                        world.Castle.Stock[t.Good] += t.Amount;
-                        world.Castle.Inbound[t.Good] -= t.Amount;
-                    }
-                    else
-                    {
-                        var home = t.Home;
-                        home.Stock[t.Good] = Math.Min(b.StockCap, home.Stock[t.Good] + t.Amount);
-                        home.Inbound[t.Good] -= t.Amount;
-                    }
-                    t.State = TraderState.Idle;
-                    t.Seller = null;
-                    t.Amount = 0;
+                    Unload(world, t);
                     break;
             }
         }
 
-        // ------------------------------------------------------------------ sales pressure
-
-        /// <summary>The price a Town asks when selling: its stock-based price times its sales pressure.</summary>
-        public static double SellPrice(Town town, int good) => town.Price[good] * town.SalesAdj[good];
-
-        static void RecordSale(World world, Town seller, int good)
+        /// <summary>At the seller: pay for the Goods set aside, then sell any Back-haul cargo.</summary>
+        static void Arrive(World world, Trader t)
         {
             var b = world.Content.Balance;
-            seller.SalesAdj[good] = Math.Min(b.SalesPressureMax, Math.Max(1, seller.SalesAdj[good]) + b.SalesPressureUp);
-            seller.LastSoldTick[good] = world.Tick;
+            bool sellerGone = !t.FromCastle && (t.Seller == null || !world.Towns.Contains(t.Seller));
+            if (sellerGone)
+            {
+                // The seller was abandoned on the way: nothing to load, the gold rides home.
+                if (!t.IsRoyal) t.Home.Inbound[t.Good] -= t.Amount;
+                else world.Castle.Inbound[t.Good] -= t.Amount;
+                t.Amount = 0;
+            }
+            else if (t.Gold > 0)
+            {
+                double paid = t.Gold;
+                t.Gold = 0;
+                if (t.FromCastle) world.Treasury += paid; // the King's own Goods: no Tariff
+                else if (t.IsRoyal) Pay(world, t.Seller, paid, 0, t.Good, t.Amount, null);
+                else Pay(world, t.Seller, paid, world.EffectiveTariff, t.Good, t.Amount, t.Home);
+            }
+
+            if (t.CarryGood >= 0 && !sellerGone && !t.FromCastle && !t.IsRoyal)
+            {
+                var dest = t.Seller;
+                int g = t.CarryGood;
+                double price = t.CarryPrice;
+                double sold = Math.Min(t.CarryAmount, price > 0 ? Math.Floor(dest.Gold / price) : t.CarryAmount);
+                dest.Inbound[g] -= t.CarryAmount;
+                if (sold >= 1)
+                {
+                    double cost = sold * price;
+                    dest.Gold -= cost;
+                    dest.PurchaseSpend += cost;
+                    dest.GoodsBought += sold;
+                    dest.Stock[g] = Math.Min(b.StockCap, dest.Stock[g] + sold);
+                    // The home Town's 70% rides back with the Trader; the Crown takes its 30% now.
+                    double tariff = world.EffectiveTariff * cost;
+                    world.Treasury += tariff;
+                    world.LifetimeTariff += tariff;
+                    t.Home.TariffGenerated += tariff;
+                    t.Home.TariffPerMinNow += tariff;
+                    t.Home.GoodsSold += sold;
+                    world.Stats.GoodsTraded[g] += sold;
+                    world.Stats.BackHauls++;
+                    t.Gold += cost - tariff;
+                    RecordSale(world, t.Home, g);
+                    Market.Record(world, t.Home, dest, g, sold);
+                    t.CarryAmount -= sold;
+                }
+                if (t.CarryAmount < 1e-9) { t.CarryGood = -1; t.CarryAmount = 0; }
+            }
         }
 
-        /// <summary>Goods that stop selling drift back down (and below 1 when left unsold for long).</summary>
-        static void EaseSalesPressure(World world)
+        /// <summary>Settle a sale: the seller gets the price minus the Tariff, the Crown the Tariff.</summary>
+        static void Pay(World world, Town seller, double paid, double tariffRate, int good, double qty, Town buyer)
+        {
+            double tariff = tariffRate * paid;
+            seller.Gold += paid - tariff;
+            seller.SalesIncome += paid - tariff;
+            seller.GoodsSold += qty;
+            if (tariff > 0)
+            {
+                seller.TariffGenerated += tariff;
+                seller.TariffPerMinNow += tariff;
+                world.Treasury += tariff;
+                world.LifetimeTariff += tariff;
+                world.Stats.GoodsTraded[good] += qty;
+            }
+            RecordSale(world, seller, good);
+            Market.Record(world, seller, buyer, good, qty);
+        }
+
+        /// <summary>Back home: Goods into Stock, carried gold (refund or Back-haul takings) into the Purse.</summary>
+        static void Unload(World world, Trader t)
         {
             var b = world.Content.Balance;
-            long grace = b.Ticks(b.SalesPressureGraceSec);
+            if (t.IsRoyal)
+            {
+                world.Castle.Stock[t.Good] += t.Amount;
+                world.Castle.Inbound[t.Good] -= t.Amount;
+                world.Treasury += t.Gold;
+            }
+            else
+            {
+                var home = t.Home;
+                home.Stock[t.Good] = Math.Min(b.StockCap, home.Stock[t.Good] + t.Amount);
+                home.Inbound[t.Good] -= t.Amount;
+                home.Gold += t.Gold;
+                if (t.Gold > 0) home.SalesIncome += t.Gold;
+                if (t.CarryGood >= 0)
+                    home.Stock[t.CarryGood] = Math.Min(b.StockCap, home.Stock[t.CarryGood] + t.CarryAmount);
+            }
+            t.State = TraderState.Idle;
+            t.Seller = null;
+            t.FromCastle = false;
+            t.Amount = 0;
+            t.Gold = 0;
+            t.CarryGood = -1;
+            t.CarryAmount = 0;
+        }
+
+        // ------------------------------------------------------------------ prices
+
+        /// <summary>A Town's asking price for a Good: the global (base) price times its Sales pressure.</summary>
+        public static double SellPrice(Town town, int good) => town.Price[good];
+
+        static void RecordSale(World world, Town seller, int good) => seller.LastSoldTick[good] = world.Tick;
+
+        /// <summary>Sales pressure (owner, 2026-10-14): a Good that keeps selling climbs to ~2× in 5 minutes,
+        /// ~3× in 30, ~4× in 2 hours and never reaches 5×; one offered but unsold falls to 0.5× in 5 minutes
+        /// and 0.25× in about an hour. Goods a Town isn't offering keep their price.</summary>
+        static void UpdatePrices(World world)
+        {
+            var content = world.Content;
+            var b = content.Balance;
+            long active = b.Ticks(b.SalesActiveSec);
             foreach (var town in world.Towns)
-                for (int g = 0; g < town.SalesAdj.Length; g++)
+                for (int g = 0; g < content.GoodCount; g++)
                 {
-                    if (world.Tick - town.LastSoldTick[g] < grace) continue;
-                    if (town.SalesAdj[g] > b.SalesPressureMin)
-                        town.SalesAdj[g] = Math.Max(b.SalesPressureMin, town.SalesAdj[g] - b.SalesPressureDown);
+                    double m = town.SalesAdj[g];
+                    if (world.Tick - town.LastSoldTick[g] < active) m *= Math.Exp(RisePerTick(b, m));
+                    else if (Surplus(world, town, g) >= 1) m *= Math.Exp(-FallPerTick(b, m));
+                    town.SalesAdj[g] = Math.Max(b.PriceMinMult, Math.Min(b.PriceMaxMult, m));
+                    town.Price[g] = content.Goods[g].BasePrice * town.SalesAdj[g];
                 }
+        }
+
+        /// <summary>Growth per tick in log space: each step (1→2→3→4) takes its minutes from
+        /// <see cref="Balance.PriceRiseMinutes"/>; above the last step it slows toward the ceiling.</summary>
+        public static double RisePerTick(Balance b, double m)
+        {
+            double perMin;
+            var mins = b.PriceRiseMinutes;
+            int step = (int)Math.Floor(m);
+            if (m < 1) perMin = Math.Log(2) / mins[0];
+            else if (step - 1 < mins.Length) perMin = Math.Log((step + 1.0) / step) / mins[step - 1];
+            else
+            {
+                int last = mins.Length;
+                double slow = Math.Log((last + 1.0) / last) / mins[last - 1];
+                perMin = slow * Math.Max(0, b.PriceMaxMult - m) / (b.PriceMaxMult - (last + 1));
+            }
+            return perMin / (60 * b.TicksPerSecond);
+        }
+
+        /// <summary>Fall per tick in log space: down to 0.5× at the first rate, then on to the floor slowly.</summary>
+        public static double FallPerTick(Balance b, double m)
+        {
+            var mins = b.PriceFallMinutes;
+            double perMin = m > 0.5 ? Math.Log(2) / mins[0] : Math.Log(0.5 / b.PriceMinMult) / mins[1];
+            return perMin / (60 * b.TicksPerSecond);
         }
 
         // ------------------------------------------------------------------ demand
@@ -220,7 +329,8 @@ namespace TradeWinds.Core
             var b = content.Balance;
 
             // Priority layers: Basic Needs → construction materials → production inputs / Luxuries.
-            // Each layer may send one Trader per tick, so lower layers are never starved.
+            // Each layer may send one Trader per tick, so lower layers are never starved; a big need is
+            // split across sellers on later ticks while Traders are free (Inbound counts what's coming).
             for (int layer = 0; layer < 3; layer++)
             {
                 Trader free = null;
@@ -272,104 +382,103 @@ namespace TradeWinds.Core
             return CastleSurplus(world, good) >= 1;
         }
 
-        static bool Buy(World world, Town buyer, Trader trader, int good, double gap)
+        /// <summary>How many gold one tick of trip time is worth to this buyer, per unit (owner pick 2026-10-14f):
+        /// more when it is running out of the Good, when it is rich, and when few of its Traders are free.</summary>
+        public static double TimeValue(World world, Town buyer, int good)
         {
-            var content = world.Content;
-            var b = content.Balance;
+            var b = world.Content.Balance;
+            double target = BuyTarget(world, buyer, good);
+            double fill = target > 0 ? Math.Min(1, (buyer.Stock[good] + buyer.Inbound[good]) / target) : 1;
+            double urgency = 1 + b.UrgencyWeight * (1 - fill) * (1 - fill);
+            double wealth = 1 + b.WealthWeight * Math.Min(1, Math.Max(0, buyer.Gold) / b.RichPurse);
+            int busy = 0;
+            foreach (var t in buyer.Traders) if (t.State != TraderState.Idle) busy++;
+            double busyShare = buyer.Traders.Count > 0 ? busy / (double)buyer.Traders.Count : 0;
+            double traders = 1 + b.BusyWeight * busyShare;
+            return b.TimeValuePerTick * world.Content.Goods[good].BasePrice * urgency * wealth * traders;
+        }
 
-            var offers = new List<(Town seller, double surplus, double price, Route route)>();
+        /// <summary>The seller a Town would buy from now: lowest price + trip time × <see cref="TimeValue"/>.
+        /// Null with <paramref name="castle"/> true when only the Castle sells it; null and false when nobody does.</summary>
+        public static Town BestSeller(World world, Town buyer, int good, out bool castle)
+        {
+            return BestOffer(world, buyer, good, out _, out castle);
+        }
+
+        static Town BestOffer(World world, Town buyer, int good, out Route route, out bool castle)
+        {
+            castle = false;
+            route = default;
+            double tv = TimeValue(world, buyer, good);
+            Town best = null;
+            double bestCost = double.MaxValue;
             foreach (var s in world.Towns)
             {
-                if (s == buyer) continue;
-                double surplus = Surplus(world, s, good);
-                if (surplus < 1) continue;
-                var route = world.Pathing.Find(buyer.Center, s.Center);
-                if (!route.Found) continue;
-                offers.Add((s, surplus, SellPrice(s, good), route));
+                if (s == buyer || Surplus(world, s, good) < 1) continue;
+                var r = world.Pathing.Find(buyer.Center, s.Center);
+                if (!r.Found) continue;
+                double cost = SellPrice(s, good) + 2 * LegTicks(world, r) * tv;
+                if (cost < bestCost - 1e-9 || (Math.Abs(cost - bestCost) <= 1e-9 && best != null && s.Id < best.Id))
+                {
+                    best = s;
+                    bestCost = cost;
+                    route = r;
+                }
             }
-
-            bool fromCastle = false;
-            if (offers.Count == 0)
+            if (best != null) return best;
+            // The Castle is the seller of last resort.
+            if (world.Castle != null && CastleSurplus(world, good) >= 1)
             {
-                // The Castle is the seller of last resort.
-                double surplus = CastleSurplus(world, good);
-                if (surplus < 1) return false;
-                var route = world.Pathing.Find(buyer.Center, world.Castle.Center);
-                if (!route.Found) return false;
-                offers.Add((null, surplus, CastleSellPrice(world, good), route));
-                fromCastle = true;
+                var r = world.Pathing.Find(buyer.Center, world.Castle.Center);
+                if (r.Found) { route = r; castle = true; }
             }
+            return null;
+        }
 
-            bool starving = content.IsBasicNeed(good) && buyer.Stock[good] < 0.25 * BuyTarget(world, buyer, good);
-            offers.Sort((x, y) =>
-            {
-                int c;
-                if (starving && (c = x.route.Cost.CompareTo(y.route.Cost)) != 0) return c;
-                if ((c = y.surplus.CompareTo(x.surplus)) != 0) return c;
-                if ((c = x.price.CompareTo(y.price)) != 0) return c;
-                if ((c = x.route.Cost.CompareTo(y.route.Cost)) != 0) return c;
-                return (x.seller?.Id ?? 0).CompareTo(y.seller?.Id ?? 0);
-            });
-            var offer = offers[world.Rng.Range(Math.Min(b.ChoiceSpread, offers.Count))];
+        static bool Buy(World world, Town buyer, Trader trader, int good, double gap)
+        {
+            var b = world.Content.Balance;
+            var seller = BestOffer(world, buyer, good, out var route, out bool fromCastle);
+            if (seller == null && !fromCastle) return false;
 
-            double qty = Math.Min(Capacity(world, b), Math.Min(Math.Max(1, Math.Ceiling(gap)), Math.Floor(offer.surplus)));
-            if (offer.price > 0) qty = Math.Min(qty, Math.Floor(buyer.Gold / offer.price));
+            double surplus = fromCastle ? CastleSurplus(world, good) : Surplus(world, seller, good);
+            double price = fromCastle ? CastleSellPrice(world, good) : SellPrice(seller, good);
+            double qty = Math.Min(Capacity(world, b), Math.Min(Math.Max(1, Math.Ceiling(gap)), Math.Floor(surplus)));
+            if (price > 0) qty = Math.Min(qty, Math.Floor(buyer.Gold / price));
             if (qty < 1) return false;
 
-            double cost = qty * offer.price;
+            // The buyer hands over the gold; the seller sets the Goods aside until the Trader arrives.
+            double cost = qty * price;
             buyer.Gold -= cost;
             buyer.PurchaseSpend += cost;
             buyer.GoodsBought += qty;
             buyer.Inbound[good] += qty;
+            if (fromCastle) world.Castle.Stock[good] -= qty;
+            else seller.Stock[good] -= qty;
 
-            if (fromCastle)
-            {
-                // Royal sale: the treasury is paid; no Tariff on the King's own Goods.
-                world.Castle.Stock[good] -= qty;
-                world.Treasury += cost;
-            }
-            else
-            {
-                // Settle: the buyer pays the seller; the Crown mints its Tariff on top.
-                var seller = offer.seller;
-                double tariff;
-                double proceeds = cost;
-                if (b.TariffFromSeller)
-                {
-                    // The Crown takes its share out of the sale: Town gold flows to the treasury.
-                    tariff = world.EffectiveTariff * cost;
-                    proceeds = cost - tariff;
-                }
-                else tariff = world.EffectiveTariff * Math.Max(offer.price, content.Goods[good].BasePrice) * qty;
-                seller.Stock[good] -= qty;
-                seller.Gold += proceeds;
-                seller.SalesIncome += proceeds;
-                seller.GoodsSold += qty;
-                seller.TariffGenerated += tariff;
-                world.Treasury += tariff;
-                world.LifetimeTariff += tariff;
-                world.Stats.GoodsTraded[good] += qty;
-                RecordSale(world, seller, good);
-                TownSim.CapPurse(world, seller);
-            }
-
-            trader.CarryGood = -1;
-            trader.CarryAmount = 0;
-            if (offer.seller != null && b.BackHaul) LoadBackHaul(world, buyer, offer.seller, trader, good);
-
-            trader.State = TraderState.Outbound;
-            trader.Seller = offer.seller;
+            trader.Seller = seller;
+            trader.FromCastle = fromCastle;
             trader.Good = good;
             trader.Amount = qty;
-            trader.OnRoad = offer.route.AllRoad;
-            trader.Path = offer.route.Path;
-            trader.LegTicks = LegTicks(world, offer.route);
-            trader.PhaseEndTick = world.Tick + trader.LegTicks;
+            trader.Gold = cost;
+            trader.CarryGood = -1;
+            trader.CarryAmount = 0;
+            if (!fromCastle && b.BackHaul) LoadBackHaul(world, buyer, seller, trader, good);
+            Launch(world, trader, route);
             return true;
         }
 
-        /// <summary>Fill the outbound leg: sell the home Town's surplus to the Town the Trader is heading to,
-        /// if that Town uses it (up to one extra round of cover). Settled now like any sale; the Goods arrive with the Trader.</summary>
+        static void Launch(World world, Trader trader, Route route)
+        {
+            trader.State = TraderState.Outbound;
+            trader.OnRoad = route.AllRoad;
+            trader.Path = route.Path;
+            trader.LegTicks = LegTicks(world, route);
+            trader.PhaseEndTick = world.Tick + trader.LegTicks;
+        }
+
+        /// <summary>Fill the outbound leg with the home Town's surplus of a Good the visited Town uses (up to one
+        /// extra round of its cover). It is sold on arrival at the home Town's asking price, if the Town can pay.</summary>
         static void LoadBackHaul(World world, Town home, Town dest, Trader trader, int bought)
         {
             var content = world.Content;
@@ -394,28 +503,11 @@ namespace TradeWinds.Core
             if (price > 0) qty = Math.Min(qty, Math.Floor(dest.Gold / price));
             if (qty < 1) return;
 
-            double cost = qty * price;
-            double tariff = world.EffectiveTariff * Math.Max(price, content.Goods[best].BasePrice) * qty;
-            double proceeds = cost;
-            if (b.TariffFromSeller) { tariff = world.EffectiveTariff * cost; proceeds = cost - tariff; }
-            dest.Gold -= cost;
-            dest.PurchaseSpend += cost;
-            dest.GoodsBought += qty;
-            dest.Inbound[best] += qty;
             home.Stock[best] -= qty;
-            home.Gold += proceeds;
-            home.SalesIncome += proceeds;
-            home.GoodsSold += qty;
-            home.TariffGenerated += tariff;
-            world.Treasury += tariff;
-            world.LifetimeTariff += tariff;
-            world.Stats.GoodsTraded[best] += qty;
-            world.Stats.BackHauls += 1;
-            RecordSale(world, home, best);
-            TownSim.CapPurse(world, home);
-
+            dest.Inbound[best] += qty;
             trader.CarryGood = best;
             trader.CarryAmount = qty;
+            trader.CarryPrice = price;
         }
 
         // ------------------------------------------------------------------ royal dispatch
@@ -445,48 +537,37 @@ namespace TradeWinds.Core
             }
             if (best < 0) return;
 
-            var offers = new List<(Town seller, double surplus, double price, Route route)>();
+            // Price against trip time, as for Towns (no urgency: the Crown plans ahead).
+            double tv = b.TimeValuePerTick * content.Goods[best].BasePrice;
+            Town seller = null;
+            Route route = default;
+            double bestCost = double.MaxValue;
             foreach (var s in world.Towns)
             {
-                double surplus = CrownSurplus(world, s, best);
-                if (surplus < 1) continue;
-                var route = world.Pathing.Find(castle.Center, s.Center);
-                if (!route.Found) continue;
-                offers.Add((s, surplus, SellPrice(s, best), route));
+                if (CrownSurplus(world, s, best) < 1) continue;
+                var r = world.Pathing.Find(castle.Center, s.Center);
+                if (!r.Found) continue;
+                double cost = SellPrice(s, best) + 2 * LegTicks(world, r) * tv;
+                if (cost < bestCost - 1e-9) { seller = s; bestCost = cost; route = r; }
             }
-            if (offers.Count == 0) return;
-            offers.Sort((x, y) =>
-            {
-                int c;
-                if ((c = y.surplus.CompareTo(x.surplus)) != 0) return c;
-                if ((c = x.price.CompareTo(y.price)) != 0) return c;
-                if ((c = x.route.Cost.CompareTo(y.route.Cost)) != 0) return c;
-                return x.seller.Id.CompareTo(y.seller.Id);
-            });
-            var offer = offers[world.Rng.Range(Math.Min(b.ChoiceSpread, offers.Count))];
+            if (seller == null) return;
 
-            double qty = Math.Min(b.RoyalTraderCapacity, Math.Min(Math.Max(1, Math.Ceiling(bestWant)), Math.Floor(offer.surplus)));
-            if (offer.price > 0) qty = Math.Min(qty, Math.Floor(world.Treasury / offer.price));
+            double price = SellPrice(seller, best);
+            double qty = Math.Min(b.RoyalTraderCapacity, Math.Min(Math.Max(1, Math.Ceiling(bestWant)), Math.Floor(CrownSurplus(world, seller, best))));
+            if (price > 0) qty = Math.Min(qty, Math.Floor(world.Treasury / price));
             if (qty < 1) return;
 
-            double cost = qty * offer.price;
-            world.Treasury -= cost;
-            offer.seller.Stock[best] -= qty;
-            offer.seller.Gold += cost;
-            offer.seller.SalesIncome += cost;
-            offer.seller.GoodsSold += qty;
-            RecordSale(world, offer.seller, best);
-            TownSim.CapPurse(world, offer.seller);
+            double cost2 = qty * price;
+            world.Treasury -= cost2;
+            seller.Stock[best] -= qty;
             castle.Inbound[best] += qty;
 
-            free.State = TraderState.Outbound;
-            free.Seller = offer.seller;
+            free.Seller = seller;
+            free.FromCastle = false;
             free.Good = best;
             free.Amount = qty;
-            free.OnRoad = offer.route.AllRoad;
-            free.Path = offer.route.Path;
-            free.LegTicks = LegTicks(world, offer.route);
-            free.PhaseEndTick = world.Tick + free.LegTicks;
+            free.Gold = cost2;
+            Launch(world, free, route);
         }
     }
 }

@@ -22,6 +22,9 @@ namespace TradeWinds.Game
         TownPanel _townPanel;
         CastlePanel _castlePanel;
         ResearchPanel _researchPanel;
+        OverviewPanel _overviewPanel;
+        GoodsPanel _goods;
+        bool _tabOpen;
         int _tab;
         float _toastUntil, _nextRefresh;
         bool _dirty = true;
@@ -44,6 +47,8 @@ namespace TradeWinds.Game
             _townPanel = new TownPanel(this);
             _castlePanel = new CastlePanel(this);
             _researchPanel = new ResearchPanel(this);
+            _overviewPanel = new OverviewPanel(this);
+            _goods = new GoodsPanel(this);
             Build();
         }
 
@@ -51,8 +56,11 @@ namespace TradeWinds.Game
         {
             _game = game;
             _tab = 0;
+            _tabOpen = false;
             _dirty = true;
             if (_researchPanel.Root.parent != null) _researchPanel.Root.RemoveFromHierarchy();
+            if (_overviewPanel.Root.parent != null) _overviewPanel.Root.RemoveFromHierarchy();
+            _goods.Bind(game);
             RebuildBar();
         }
 
@@ -118,12 +126,53 @@ namespace TradeWinds.Game
             _dirty = true;
         }
 
+        public bool OverviewOpen => _overviewPanel != null && _overviewPanel.Root.parent != null;
+
+        /// <summary>Kingdom Overview (top-bar button only).</summary>
+        public void ToggleOverview()
+        {
+            if (OverviewOpen) _overviewPanel.Root.RemoveFromHierarchy();
+            else
+            {
+                _root.Add(_overviewPanel.Root);
+                _overviewPanel.Rebuild(_game);
+                _toast.BringToFront();
+                _confirm.BringToFront();
+            }
+            _dirty = true;
+        }
+
+        public void CloseOverview()
+        {
+            if (OverviewOpen) _overviewPanel.Root.RemoveFromHierarchy();
+        }
+
         /// <summary>Esc: close the topmost overlay. Returns true if something closed.</summary>
         public bool CloseTopmost()
         {
             if (ModalOpen) { _confirm.style.display = DisplayStyle.None; return true; }
             if (ResearchOpen) { ToggleResearch(); return true; }
+            if (OverviewOpen) { CloseOverview(); return true; }
+            if (_tabOpen) { _tabOpen = false; RebuildBar(); return true; }
+            if (_goods.IsOpen) { _goods.Close(); return true; }
             return false;
+        }
+
+        /// <summary>Build-bar keys: 1-6 open a tab; with a tab open, 1-8 pick one of its items.</summary>
+        public void PressDigit(int n)
+        {
+            if (_game?.World == null || ModalOpen || ResearchOpen || OverviewOpen) return;
+            if (_tabOpen)
+            {
+                if (_items.Count >= n && n >= 1) _items[n - 1].Invoke();
+                return;
+            }
+            if (n >= 1 && n <= Tabs.Length && TabVisible(n - 1))
+            {
+                _tab = n - 1;
+                _tabOpen = true;
+                RebuildBar();
+            }
         }
 
         // ------------------------------------------------------------------ layout
@@ -142,8 +191,9 @@ namespace TradeWinds.Game
             _towns = Ui.Text("", 14);
             _research = Ui.Text("", 14);
             foreach (var l in new[] { _treasury, _tariff, _towns, _research }) { l.style.marginRight = 16; top.Add(l); }
-            top.Add(Ui.Button("Castle (K)", () => _game.SelectCastle()));
+            top.Add(Ui.Button("Castle (T)", () => _game.SelectCastle()));
             top.Add(Ui.Button("Research (R)", ToggleResearch));
+            top.Add(Ui.Button("Kingdom Overview", ToggleOverview));
             _root.Add(top);
 
             // Top-right: clock, speeds, menu.
@@ -159,7 +209,8 @@ namespace TradeWinds.Game
             foreach (var s in new[] { 0, 1, 2, 4 })
             {
                 int speed = s;
-                var b = Ui.Button(s == 0 ? "||" : s + "x", () => _game.SetSpeed(speed));
+                var b = Ui.Button(s == 0 ? "Pause" : s + "x", () => _game.SetSpeed(speed));
+                Hint(b, s == 0 ? "Pause (Space)." : $"Game speed {s}x (F{(s == 4 ? 3 : s)}).");
                 _speedButtons[s] = b;
                 speeds.Add(b);
             }
@@ -171,13 +222,21 @@ namespace TradeWinds.Game
             speeds.Add(menu);
             _root.Add(speeds);
 
-            // Left: Missions.
+            // Top-left: the Goods list; its detail panel opens beside it.
+            _root.Add(_goods.ChipsRoot);
+            _root.Add(_goods.DetailRoot);
+
+            // Bottom-left stack: Missions above the Event Log.
+            var leftStack = new VisualElement();
+            leftStack.pickingMode = PickingMode.Ignore;
+            leftStack.style.position = Position.Absolute;
+            leftStack.style.left = 12;
+            leftStack.style.bottom = 150;
+            leftStack.style.width = 330;
+            _root.Add(leftStack);
             _missionCard = Ui.Card();
-            _missionCard.style.position = Position.Absolute;
-            _missionCard.style.left = 12;
-            _missionCard.style.top = 64;
-            _missionCard.style.width = 330;
-            _root.Add(_missionCard);
+            _missionCard.style.marginBottom = 6;
+            leftStack.Add(_missionCard);
 
             // Right dock: Town or Castle panel.
             _rightDock = new VisualElement();
@@ -187,13 +246,8 @@ namespace TradeWinds.Game
             _rightDock.style.maxHeight = new Length(80, LengthUnit.Percent);
             _root.Add(_rightDock);
 
-            // Bottom-left: Event Log.
             _logCard = Ui.Card();
-            _logCard.style.position = Position.Absolute;
-            _logCard.style.left = 12;
-            _logCard.style.bottom = 110;
-            _logCard.style.width = 330;
-            _root.Add(_logCard);
+            leftStack.Add(_logCard);
 
             // Bottom: hint + build bar.
             var bottom = new VisualElement();
@@ -306,8 +360,9 @@ namespace TradeWinds.Game
             buttons.name = "StartButtons";
             card.Add(buttons);
             card.Add(Ui.Spacer(10));
-            card.Add(Ui.Text("Controls: left-click build/select · right-drag or WASD pan · wheel zoom · Space pause · 1/2/4 speed · " +
-                             "R research · K Castle · M mute · Shift keeps a building tool · Esc cancel. The realm saves automatically.", 12, false, Palette.Muted));
+            card.Add(Ui.Text("Controls: left-click build/select · right-drag, middle-drag or WASD pan · wheel zoom · Space pause · F1/F2/F3 speed 1x/2x/4x · " +
+                             "1-6 open a build tab, then 1-8 pick an item · R research · T Castle · Shift keeps the tool · Esc closes a tab or panel. " +
+                             "Kingdom Overview is in the top bar. The realm saves automatically.", 12, false, Palette.Muted));
             _start.Add(card);
             _root.Add(_start);
             RefreshStart();
@@ -364,30 +419,40 @@ namespace TradeWinds.Game
 
         // ------------------------------------------------------------------ build bar
 
-        static readonly string[] Tabs = { "Towns & Roads", "Peasant", "Worker", "Burgher", "Aristocrat", "Castle" };
+        static readonly string[] Tabs = { "1 Tools", "2 Peasant", "3 Worker", "4 Burgher", "5 Aristocrat", "6 Special" };
+        readonly List<Action> _items = new List<Action>();
 
         void RebuildBar()
         {
             if (_game?.World == null) return;
             _barTabs.Clear();
+            _barItems.Clear();
+            _items.Clear();
             for (int i = 0; i < Tabs.Length; i++)
             {
                 int tab = i;
                 if (!TabVisible(i)) continue;
-                var b = Ui.Button(Tabs[i], () => { _tab = tab; RebuildBar(); });
+                var b = Ui.Button(Tabs[i], () => { _tab = tab; _tabOpen = true; RebuildBar(); });
                 Ui.Highlight(b, _tab == i);
+                if (_tab == i && _tabOpen) Ui.Border(b, Palette.Castle, 2);
+                Hint(b, $"Press {i + 1} to open this tab, then 1-8 to pick an item.");
                 _barTabs.Add(b);
             }
 
-            _barItems.Clear();
             var w = _game.World;
             var bal = w.Content.Balance;
             if (_tab == 0)
             {
-                AddTool($"Town ({bal.TownFoundCost:0}g)", ToolKind.Town, null, $"Found a Town on open ground (cap {w.TownCap}). It starts with 1000 gold, 60 wood and 40 potato.");
-                AddTool($"Road ({bal.RoadCostPerHex:0}g/hex)", ToolKind.Road, null, "Optional: Traders travel twice as fast on roads. Click or drag.");
-                AddTool("Remove road", ToolKind.RemoveRoad, null, "Click or drag over roads.");
-                AddTool("Demolish", ToolKind.Destroy, null, "Click a building (gold refunded) or a Town centre (abandon the Town).");
+                AddItem("T", Palette.Castle, "Found Town", $"{bal.TownFoundCost:0}g", ToolKind.Town, null,
+                    $"Found Town: {bal.TownFoundCost:0} gold on open ground (cap {w.TownCap}). It starts with 1000 gold, 60 wood and 40 potato.");
+                AddItem("R", Palette.Road, "Road", $"{bal.RoadCostPerHex:0}g/hex", ToolKind.Road, null,
+                    $"Road: {bal.RoadCostPerHex:0} gold per hex. Optional: Traders travel twice as fast on roads. Click or drag; Shift keeps the tool.");
+                AddItem("B", Palette.Hex("#5585b3"), "Bridge", $"{bal.BridgeCostPerHex:0}g/hex", ToolKind.Bridge, null,
+                    $"Bridge: {bal.BridgeCostPerHex:0} gold per hex, one hex per click, starting from land or another bridge hex (at most {bal.MaxBridgeLength} hexes across). Shift keeps the tool.");
+                AddItem("x", Palette.Bad, "Destroy road", "free", ToolKind.RemoveRoad, null,
+                    "Destroy road: click or drag over roads and bridges to remove them. Shift keeps the tool.");
+                AddItem("D", Palette.Bad, "Destroy building", "refund", ToolKind.Destroy, null,
+                    "Destroy building: click a building (its gold is refunded) or a Town centre (abandon the Town).");
                 return;
             }
 
@@ -396,17 +461,19 @@ namespace TradeWinds.Game
                 bool castle = def.Kind == BuildingKind.Castle;
                 if (_tab == 5 ? !castle : castle || (int)def.Tier != _tab - 1) continue;
                 bool unlocked = w.IsUnlocked(def);
-                string cost = (def.GoldCost > 0 ? $"{def.GoldCost:0}g" : "") +
-                              string.Concat(def.MaterialCost.Select(m => $" {m.Amount:0} {w.Content.Goods[m.Good].Name.ToLower()}"));
+                string materials = string.Concat(def.MaterialCost.Select(m => $" + {m.Amount:0} {w.Content.Goods[m.Good].Name}"));
+                string cost = (def.GoldCost > 0 ? $"{def.GoldCost:0} gold" : "no gold") + materials;
                 string where = def.Kind == BuildingKind.Extractor ? $"On {GameController.TerrainName(def.Terrains[0])}." :
                                def.Kind == BuildingKind.Castle ? "Next to the Castle." : "Next to a Town.";
                 string what = def.Kind == BuildingKind.House ? $"Home for {def.HouseCapacity} {def.Tier}s." :
                               def.OutputGood >= 0 ? $"Makes {w.Content.Goods[def.OutputGood].Name}" +
                                   (def.InputsPerOutput.Length > 0 ? " from " + string.Join(" + ", def.InputsPerOutput.Select(i => w.Content.Goods[i.Good].Name)) : "") + $" ({def.Tier}s work here)." : "";
-                string hint = unlocked ? $"{def.Name}: {what} {where} Cost {cost.Trim()}."
+                string hint = unlocked ? $"{def.Name}: {what} {where} Cost {cost}. Shift keeps the tool."
                                        : $"{def.Name}: research {w.Content.ResearchNode(def.UnlockedBy)?.Name} first. {what}";
-                if (castle && w.Castle?.Find(def.Id) != null) hint = def.Name + " is already built.";
-                AddTool(def.Name, ToolKind.Building, def, hint, unlocked && !(castle && w.Castle?.Find(def.Id) != null));
+                bool built = castle && w.Castle?.Find(def.Id) != null;
+                if (built) hint = def.Name + " is already built.";
+                AddItem(Palette.Letter(def), Palette.ForBuilding(def), def.Name, def.GoldCost > 0 ? $"{def.GoldCost:0}g" : "free",
+                    ToolKind.Building, def, hint, unlocked && !built);
             }
         }
 
@@ -419,16 +486,54 @@ namespace TradeWinds.Game
             return false;
         }
 
-        void AddTool(string label, ToolKind tool, BuildingDef def, string hint, bool enabled = true)
+        /// <summary>One build-bar item: number key, icon placeholder (letter on a colour until art arrives), name and gold cost.</summary>
+        void AddItem(string letter, Color color, string name, string costText, ToolKind tool, BuildingDef def, string hint, bool enabled = true)
         {
-            var b = Ui.Button(label, () =>
+            int number = _items.Count + 1;
+            var item = new VisualElement();
+            item.style.width = 86;
+            item.style.alignItems = Align.Center;
+            item.style.marginRight = 4;
+            item.style.paddingTop = item.style.paddingBottom = 3;
+            item.style.paddingLeft = item.style.paddingRight = 3;
+            Ui.Border(item, Palette.PanelEdge, 1);
+            Ui.Radius(item, 4);
+            item.style.backgroundColor = enabled ? Ui.ButtonBg : Ui.ButtonDisabled;
+            item.userData = new ToolTag { Tool = tool, Def = def, Enabled = enabled };
+
+            var num = Ui.Text(number <= 8 ? number.ToString() : "", 10, true, _tabOpen ? Palette.Castle : Palette.Muted);
+            num.style.alignSelf = Align.FlexStart;
+            num.style.marginTop = num.style.marginBottom = 0;
+            item.Add(num);
+            var icon = new VisualElement();
+            icon.style.width = 34;
+            icon.style.height = 34;
+            icon.style.backgroundColor = enabled ? color : Color.Lerp(color, Palette.Background, 0.65f);
+            icon.style.alignItems = Align.Center;
+            icon.style.justifyContent = Justify.Center;
+            Ui.Radius(icon, 5);
+            icon.Add(Ui.Text(letter, 15, true, Palette.Ink));
+            item.Add(icon);
+            var label = Ui.Text(name, 11, false, enabled ? Palette.Paper : Palette.Muted);
+            label.style.unityTextAlign = TextAnchor.MiddleCenter;
+            label.style.height = 28;
+            item.Add(label);
+            item.Add(Ui.Text(costText, 11, true, enabled ? Palette.Castle : Palette.Muted));
+            foreach (var child in item.Children()) child.pickingMode = PickingMode.Ignore;
+            icon.Children().First().pickingMode = PickingMode.Ignore;
+
+            Action pick = () =>
             {
+                if (!enabled) { Toast(hint); return; }
                 bool same = _game.Tool == tool && _game.ToolBuilding == def;
                 _game.SelectTool(same ? ToolKind.Inspect : tool, same ? null : def);
-            }, enabled);
-            b.userData = new ToolTag { Tool = tool, Def = def, Enabled = enabled };
-            Hint(b, hint);
-            _barItems.Add(b);
+                _tabOpen = false;
+                RebuildBar();
+            };
+            item.RegisterCallback<ClickEvent>(_ => pick());
+            Hint(item, hint);
+            _items.Add(pick);
+            _barItems.Add(item);
         }
 
         sealed class ToolTag
@@ -462,10 +567,10 @@ namespace TradeWinds.Game
             _hint.text = HintText();
             _hint.style.display = string.IsNullOrEmpty(_hint.text) ? DisplayStyle.None : DisplayStyle.Flex;
             foreach (var child in _barItems.Children())
-                if (child is Button b && b.userData is ToolTag t && t.Enabled)
-                    Ui.Highlight(b, _game.Tool == t.Tool && _game.ToolBuilding == t.Def);
+                if (child.userData is ToolTag t && t.Enabled)
+                    child.style.backgroundColor = _game.Tool == t.Tool && _game.ToolBuilding == t.Def ? Palette.Accent : Ui.ButtonBg;
             foreach (var kv in _speedButtons) Ui.Highlight(kv.Value, _game.Speed == kv.Key);
-            if (_game.Sfx != null) _sound.text = _game.Sfx.Muted ? "Sound off (M)" : "Sound on (M)";
+            if (_game.Sfx != null) _sound.text = _game.Sfx.Muted ? "Sound off" : "Sound on";
 
             if (w.ResearchDone.Count != _lastResearchCount)
             {
@@ -490,9 +595,10 @@ namespace TradeWinds.Game
             {
                 ToolKind.Town => "Placing: Town — click open ground, not touching another Town or the Castle.",
                 ToolKind.Building => $"Placing: {_game.ToolBuilding.Name} — {(_game.ToolBuilding.Kind == BuildingKind.Castle ? "next to the Castle" : "next to a Town")}. Shift keeps the tool. Esc cancels.",
-                ToolKind.Road => "Placing: Road — click or drag. Roads double Trader speed; they're optional.",
-                ToolKind.RemoveRoad => "Removing roads — click or drag.",
-                ToolKind.Destroy => "Demolish — click a building or a Town centre.",
+                ToolKind.Road => "Placing: Road — click or drag. Roads double Trader speed; they're optional. Shift keeps the tool.",
+                ToolKind.RemoveRoad => "Destroy road — click or drag over roads and bridges. Shift keeps the tool.",
+                ToolKind.Bridge => "Placing: Bridge — one hex per click, from land or another bridge hex. Shift keeps the tool.",
+                ToolKind.Destroy => "Destroy building — click a building or a Town centre.",
                 ToolKind.ScoutFlag => "Scout — click a discovered hex near the fog.",
                 _ => "",
             };
@@ -538,6 +644,8 @@ namespace TradeWinds.Game
                 }
             }
             if (ResearchOpen && (_dirty || !overResearch)) _researchPanel.Rebuild(_game);
+            if (OverviewOpen && (_dirty || !IsPointerOver(_overviewPanel.Root))) _overviewPanel.Rebuild(_game);
+            _goods.Refresh(_game);
             _dirty = false;
         }
 

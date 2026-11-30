@@ -26,7 +26,7 @@ namespace TradeWinds.Game
             var bal = content.Balance;
 
             Root.Add(Ui.Row(Ui.Heading("The Castle"), Ui.Button("X", game.ClearSelection)));
-            Root.Add(Ui.Text($"Treasury {w.Treasury:N0}   ·   Tariff {w.EffectiveTariff * 100:0}% of every trade between Towns", 13));
+            Root.Add(Ui.Text($"Treasury {w.Treasury:N0}   ·   Tariff {w.EffectiveTariff * 100:0}% of every sale between Towns, paid by the seller", 13));
 
             // Research Center
             Root.Add(Ui.Spacer());

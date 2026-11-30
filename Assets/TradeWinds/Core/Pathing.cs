@@ -87,7 +87,8 @@ namespace TradeWinds.Core
                 for (int dir = 0; dir < 6; dir++)
                 {
                     var next = cur.Neighbor(dir);
-                    if (!board.IsPassable(next) && next != to) continue;
+                    // Bridges are roads on water: passable like land.
+                    if (!board.IsPassable(next) && next != to && !_world.Roads.Contains(next)) continue;
                     bool road = curRoad && IsRoadLike(next);
                     double nd = d + (road ? 1 : offRoad);
                     if (dist.TryGetValue(next, out double old) && old <= nd) continue;

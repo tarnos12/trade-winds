@@ -178,8 +178,12 @@ much is stocked):
 - **Population** per tier = capacity × min(1, happiness / 70): **70 happiness = full houses**. Growth
   fills the gap in about a minute; decline is gradual. Even an unhappy house keeps a small core crew.
 - **Work speed** = 0.5 + 0.7 × happiness/100 (0.5×–1.2×), so happy Towns produce more per input.
-- **Tax:** every resident pays into Town gold — per minute ≈ Peasant 12, Worker 18, Burgher 26,
-  Aristocrat 48 — scaled up to 1.6× by happiness above 70.
+- **Tax:** every resident pays into its Town's Purse each minute, scaled up to 1.6× by happiness above 70.
+  This is the only way new gold enters the Kingdom. Each tier's rate is set so that supplying its Basic
+  Needs breaks even when the Town buys them at **1.25× base price** (owner, 2026-10-14): profit below,
+  loss above. Today ≈ Peasant 12, Worker 20, Burgher 143, Aristocrat 284 per resident per minute.
+  *(Open, round 5: Tax only while every Basic Need is supplied, a bonus per Luxury, and whether
+  happiness still scales it.)*
 - **Staffing priority:** producers of the tier's own Basic Need when the Town is short → ☆ priority
   buildings → the rest → blocked buildings (full or upgrading) last.
 
@@ -196,19 +200,28 @@ much is stocked):
 - **Traders** travel between Towns, carry 10, and are owned by the buying Town (count by Town level,
   +research). **Roads are optional:** off-road, Traders walk around water and mountains at half speed;
   a road route is 2× faster, paved roads faster still. Roads cost 5 treasury gold per hex.
+- **Bridges** (owner, 2026-10-14): a road across up to **3 water hexes** between two land hexes (5 hexes
+  counting both land ends, which may hold buildings); never over a Fishery's water. 25 treasury gold per
+  hex; Traders cross at road speed.
 - **What a Town buys:** it keeps about 1.5 game-minutes of its own use of each Good it consumes (at
   least 6), plus any lump needed for construction and upgrades (chased down to the last unit). Priority
   layers: Basic Needs → construction materials → production inputs and Luxuries; each layer may send
-  one Trader per tick so lower layers never starve. Starving for a Basic Need prefers the nearest seller.
+  one Trader per tick so lower layers never starve; a big need is split across several sellers while
+  Traders are free.
   *(Port change: the web version's flat floor of 6 couldn't keep fast consumers supplied.)*
 - **Who sells:** a Town only sells real surplus — never while building or in grace, never a Good it
-  structurally consumes, and always keeping its own floor. Sellers with the biggest surplus are
-  preferred, then price, then distance, with a little randomness (top 3) so Traders don't herd.
-- **A trip:** the buyer pays up front; the Trader loads and unloads over time (2.5 items/s). Traders
-  only travel with a real purpose.
+  structurally consumes, and always keeping its own floor.
+- **Which seller** (owner, 2026-10-14): the one with the lowest *price + round-trip time × time value*.
+  Time is worth more when the buyer is running out of the Good (up to 4×), when it is rich (up to
+  1.5×) and when its Traders are busy (up to 3×). So a well-stocked Town drives far for a cheap seller,
+  while a starving, rich or busy one buys near.
+- **A trip** (owner, 2026-10-14): the buyer gives its Trader the gold and the seller sets the Goods aside
+  at once (nobody else can buy them); on arrival the Trader pays: **the seller keeps 70%, the Crown takes
+  30% as Tariff**. The Trader loads and unloads over time (2.5 items/s) and only travels with a real
+  purpose. If the seller is abandoned meanwhile, the gold comes back.
 - **Back-haul:** a Trader heading out to buy also carries its home's surplus and sells it to the Town
-  it is visiting, if that Town uses the Good (up to one extra round of cover, paid by that Town, Tariff
-  minted as usual). The Goods arrive with the Trader. *(Port change: the destination tops up beyond
+  it is visiting, if that Town uses the Good (up to one extra round of cover). It is paid on arrival at
+  the home Town's asking price if that Town can afford it (30% to the Crown); anything unsold rides home. *(Port change: the destination tops up beyond
   its own shortfall, because its own Traders usually already cover that.)*
 - **The Crown outranks Luxuries:** royal Traders buying research materials may buy a Town's Luxury
   stock, never its Basic Needs or construction materials — research can't be starved by Peasants'
@@ -218,21 +231,25 @@ much is stocked):
 
 ## 9. Market & money
 
-- **Price per Town per Good:** `ratio = stock / (max(0.5, consumption per min) × 2 min)`;
-  `price = base × clamp(1.9 − ratio, 0.4, 1.9)`, easing 10% per tick. Empty shelf ≈ 1.9× base; about
-  2 minutes of cover ≈ 1×; surplus → 0.4×. Nothing stocked and nothing consumed → no market.
-  Consumption = residents + processor inputs (construction and research lumps drive buying, not price).
-- **Sales pressure:** a seller's asking price = its stock price × a sales multiplier. Each sale adds
-  +0.05 (up to 1.35×); after 20 s with no sale it falls 0.015 per tick (down to 0.75×).
+- **Prices** (owner, 2026-10-14): a Good's global price is its base price. Only the **selling** Town sets
+  what it asks: base × its **Sales pressure**, always between **0.25× and 5×**. Buyers take what is
+  available if they can pay.
+- **Sales pressure:** a Good that keeps selling (a sale in the last 30 s) climbs to about 2× in 5
+  minutes, 3× in 30 and 4× in 2 hours, slowing ever more and never reaching 5×. A Good the Town offers
+  but nobody buys falls to 0.5× in 5 minutes and to the 0.25× floor in about an hour. Goods a Town
+  doesn't offer keep their price.
 - **Base prices** range from 4 (grain, potato) through 10–28 (processed) to 22–240 (luxury); see
   `old-game-files/src/goods.js` for the full table.
-- **Tariff:** 30% of each trade's customs value (max(price, base) × quantity), **minted into the
-  treasury on top** — the seller keeps the full price. **Fixed at 30%, no slider** (owner, 2026-10-12).
-- **Money sources:** Tax (into Towns), Tariff (into the treasury), Mission rewards (into the
-  treasury). Treasury starts at **10,000**.
-- **Purse limits** (owner asked for a rebalance, 2026-10-12): a Town's purse holds at most 3,000 / 6,000 /
-  12,000 / 20,000 gold at levels 1–4; above that its residents spend the rest. Towns no longer hoard
-  100k+. Details and the levers tried: `docs/guides/balance.md`.
+- **Tariff:** **30% of each sale between Towns, paid by the selling Town out of the price** (owner,
+  2026-10-14); fixed, no slider. A self-sufficient Town that only uses its own Goods pays none. The
+  Castle buying from Towns (Royal Traders) or selling to them pays no Tariff.
+- **Money:** new gold enters only as residents' Tax (into Town Purses) and Mission rewards. The
+  **Treasury** (starts at 10,000) is filled by the Tariff and pays for founding Towns, placing their
+  buildings, roads, bridges and research (Royal Traders buy its Goods). A Town's **Purse** pays for
+  buying Goods, upgrading its buildings and its own level-ups.
+- **No purse limit** (owner, 2026-10-14): rich Towns may hold 100k+, but balance should make that take
+  long. *(Balance finding 2026-11-30, asked in round 6: with buyers paying whatever is asked, prices
+  sit near 2× and importing Towns lose money while exporters pass 100k at about 2h20.)*
 - **Tariff is the Crown's main income** (decided 2026-10-04). Balance so a trading Kingdom funds its
   expansion through Tariff; Give/Take is an occasional tool, not the money engine. Tax stays in each
   Town's purse to fund its imports, upgrades and level-ups.
@@ -293,11 +310,20 @@ there, Victory was the Aristocrats Home alone and Missions were separate.)*
 
 - **Start screen:** seed (+ random), map preset or Custom with a live map preview, New Game /
   Continue. Economy paused while open.
-- **HUD (only what's needed):** treasury with live Tariff income; research status; Castle; Kingdom
-  Overview; Town cards (coloured, numbered; Give/Take on Shift); Goods strip (kingdom totals, prices,
-  trends) whose chips open a **Resource Flow** map overlay; game clock and speeds; menu.
-- **Build bar** grouped by tier; tiers appear once something in them is unlocked; locked items say
-  which research unlocks them; placement hints explain invalid spots and show usable resource hexes.
+- **HUD (only what's needed):** treasury with live Tariff income; research status; Castle; a Kingdom
+  Overview button; Town cards (coloured, numbered; Give/Take on Shift); game clock and speeds; menu.
+- **Goods list, top left** (owner, 2026-10-14): one chip per Good the Kingdom has or makes, with total
+  Stock, average asking price and a rising/falling arrow. Clicking one opens its details: total Stock
+  across all Towns first, Stock per Town, made and used per minute, the Towns that make and use it,
+  and a price graph with 1 min / 5 min / 30 min / all-time buttons showing the % change. It also turns
+  on **Resource Flow** on the map: Towns that make it (green ring), Towns that use it (orange ring) and
+  lines to every Town that buys it from them, wants to, or did recently (thicker = more).
+- **Build bar:** a horizontal list of items (icon, name, gold cost; tooltip with gold and materials) in
+  tabs **1 Tools** (found Town, road, bridge, destroy road, destroy building), **2 Peasant, 3 Worker,
+  4 Burgher, 5 Aristocrat, 6 Special** (Castle buildings); locked items say which research unlocks
+  them; placement hints explain invalid spots and show usable resource hexes.
+- **Traders show their cargo:** going out, the gold they carry and (greyed) the Good and amount they
+  want; coming home, what they bought.
 - **Panels (one open at a time):**
   - **Town:** population per tier, Porters/Traders, budget chart, income/expense, Tariff contributed;
     Stock (surplus/shortfall, rate, price trend, inbound); buildings grouped by tier.
@@ -305,12 +331,18 @@ there, Victory was the Aristocrats Home alone and Missions were separate.)*
     input, upgrading, no workers); construction progress with the blocking cause; upgrades; priority.
   - **Castle:** Tariff and Research Center pipeline; Castle market (stock, price, buy/sell, limit).
   - **Research tree:** full screen, bands bottom-up; warns when no Town makes a needed material.
-  - **Kingdom Overview:** goal tracker and a sortable table of all Towns.
-- **Feedback:** alert icons over Towns (missing Basic Need, idle producer, very unhappy), speech
+  - **Kingdom Overview** (button only): a sortable table of all Towns: level, people per tier,
+    happiness, Purse, Tax and Tariff per minute, what it makes most, what it lacks, alerts; click a row
+    to go to the Town.
+- **Feedback:** alert icons **over the building that causes them** (missing Basic Need on the house,
+  idle workplace, building that can't be finished because nobody sells a material), and over the Town
+  for very unhappy residents (below 30%) and an empty Purse; speech
   bubbles ("We don't have any Potato!", "We dream of Fish — research the Fishery"), wanted-Goods row,
   Event Log with causes and jump-to-Town, toasts, rich tooltips.
-- **Controls:** drag/WASD pan, wheel zoom to cursor, Space pause, 1/2/4 speed, K Kingdom, M mute,
-  Esc cancel; one-shot placement (Shift keeps the tool); road tool click-A-click-B or drag.
+- **Controls** (owner, 2026-10-14): right-drag / middle-drag / WASD pan, wheel zoom to cursor, Space
+  pause, **F1 / F2 / F3** speed, **1–6** build tabs then **1–8** a building, **R** research, **T** Castle,
+  Esc close; no mute key (Sound button). One-shot placement (Shift keeps the tool). *(Open, round 5:
+  right-click to cancel the tool vs right-drag panning.)*
 - **Juice & audio:** sale coin bursts and Tariff popups, chimney smoke on working buildings, Trader
   dust, build-complete bursts; soft procedural sounds and an ambient bed; Town speech bubbles. (All
   three come back: owner, 2026-10-12.)

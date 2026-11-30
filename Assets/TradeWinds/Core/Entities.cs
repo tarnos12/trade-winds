@@ -135,6 +135,12 @@ namespace TradeWinds.Core
         /// <summary>Back-haul cargo sold to the seller and delivered on arrival there; -1 when riding out empty.</summary>
         public int CarryGood = -1;
         public double CarryAmount;
+        /// <summary>Back-haul asking price, fixed when loaded.</summary>
+        public double CarryPrice;
+        /// <summary>Gold on board: the payment for the Goods (until arrival), or takings and refunds on the way home.</summary>
+        public double Gold;
+        /// <summary>Buying from the Castle's royal market (no Seller Town, no Tariff).</summary>
+        public bool FromCastle;
 
         public bool IsRoyal => Home == null;
     }
@@ -160,6 +166,8 @@ namespace TradeWinds.Core
         public double[] Inbound;
         /// <summary>Residents' + processors' consumption per game-minute, per Good (last tick).</summary>
         public double[] ConsumptionPerMin;
+        /// <summary>Production per game-minute, per Good (last tick).</summary>
+        public double[] ProductionPerMin;
 
         public readonly List<Building> Buildings = new List<Building>();
         public readonly List<Porter> Porters = new List<Porter>();
@@ -189,8 +197,9 @@ namespace TradeWinds.Core
         // Ledger (lifetime)
         public double TaxEarned;
         public double UpkeepPaid;
-        /// <summary>Gold the residents spent because the purse was full.</summary>
-        public double PurseOverflow;
+        /// <summary>Smoothed Tax and Tariff per game-minute (Kingdom Overview).</summary>
+        public double TaxPerMin, TariffPerMin;
+        internal double TaxPerMinNow, TariffPerMinNow;
         public double SalesIncome;
         public double PurchaseSpend;
         public double TariffGenerated;

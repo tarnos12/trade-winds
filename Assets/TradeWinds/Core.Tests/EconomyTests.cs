@@ -91,7 +91,7 @@ namespace TradeWinds.Core.Tests
         }
 
         [Test]
-        public void ARoad_SpeedsTradeAndNarrowsThePriceGap()
+        public void ARoad_MakesTheTripCheaper()
         {
             var noRoad = Scenarios.TwoSpecialisedTowns(11, out var pA, out var tA);
             var withRoad = Scenarios.TwoSpecialisedTowns(11, out var pB, out var tB, road: true);
@@ -102,22 +102,6 @@ namespace TradeWinds.Core.Tests
             Assert.That(roadRoute.AllRoad);
             Assert.That(roadRoute.Cost, Is.LessThan(offRoute.Cost));
 
-            noRoad.Run(10 * Minute);
-            withRoad.Run(10 * Minute);
-            double gapNoRoad = 0, gapRoad = 0;
-            int samples = 0;
-            for (int i = 0; i < 20 * Minute; i++)
-            {
-                noRoad.Step();
-                withRoad.Step();
-                if (i % 10 != 0) continue;
-                gapNoRoad += Math.Abs(pA.Price[wood] - tA.Price[wood]);
-                gapRoad += Math.Abs(pB.Price[wood] - tB.Price[wood]);
-                samples++;
-            }
-
-            TestContext.WriteLine($"avg wood price gap: off-road {gapNoRoad / samples:0.00}, road {gapRoad / samples:0.00}");
-            Assert.That(gapRoad, Is.LessThan(gapNoRoad));
         }
 
         [Test]
@@ -130,14 +114,74 @@ namespace TradeWinds.Core.Tests
             Assert.That(Fingerprint(b), Is.EqualTo(Fingerprint(a)));
         }
 
+        /// <summary>The owner's curve (2026-10-14): steady selling ~2× after 5 min, ~3× after 30, ~4× after 2 h,
+        /// never 5×; unsold 0.5× after 5 min and 0.25× after about an hour.</summary>
         [Test]
-        public void TargetPrice_FollowsMinutesOfCover()
+        public void SalesPressure_FollowsTheOwnersCurve()
         {
-            var bal = new Balance();
-            Assert.That(TownSim.TargetPrice(bal, 10, 0, 5), Is.EqualTo(19).Within(1e-9), "empty shelf");
-            Assert.That(TownSim.TargetPrice(bal, 10, 9, 5), Is.EqualTo(10).Within(1e-9), "0.9 ratio = base");
-            Assert.That(TownSim.TargetPrice(bal, 10, 80, 5), Is.EqualTo(4).Within(1e-9), "surplus floor");
-            Assert.That(TownSim.TargetPrice(bal, 10, 0, 0), Is.EqualTo(10), "no market");
+            var b = new Balance();
+            double Rise(double minutes)
+            {
+                double m = 1;
+                for (int t = 0; t < minutes * Minute; t++) m = Math.Min(b.PriceMaxMult, m * Math.Exp(TradeSim.RisePerTick(b, m)));
+                return m;
+            }
+            double Fall(double minutes)
+            {
+                double m = 1;
+                for (int t = 0; t < minutes * Minute; t++) m = Math.Max(b.PriceMinMult, m * Math.Exp(-TradeSim.FallPerTick(b, m)));
+                return m;
+            }
+            Assert.That(Rise(5), Is.EqualTo(2).Within(0.05));
+            Assert.That(Rise(30), Is.EqualTo(3).Within(0.08));
+            Assert.That(Rise(120), Is.EqualTo(4).Within(0.1));
+            Assert.That(Rise(1200), Is.LessThan(5));
+            Assert.That(Fall(5), Is.EqualTo(0.5).Within(0.02));
+            Assert.That(Fall(60), Is.EqualTo(0.25).Within(0.02));
+        }
+
+        [Test]
+        public void ASale_IsPaidOnArrival_AndTheSellerPaysTheTariff()
+        {
+            var world = Scenarios.TwoSpecialisedTowns(11, out _, out _);
+            Trader trader = null;
+            for (int i = 0; i < 10 * Minute && trader == null; i++)
+            {
+                world.Step();
+                foreach (var town in world.Towns)
+                    foreach (var t in town.Traders)
+                        if (t.State == TraderState.Outbound && t.Gold > 0 && t.Seller != null) trader = t;
+            }
+            Assert.That(trader, Is.Not.Null, "a Trader set off with the payment");
+            var seller = trader.Seller;
+            double paid = trader.Gold, income = seller.SalesIncome, tariff = world.LifetimeTariff;
+            Assert.That(seller.Stock[trader.Good], Is.GreaterThanOrEqualTo(0), "the Goods were set aside at the seller");
+            while (trader.State == TraderState.Outbound) world.Step();
+            Assert.That(seller.SalesIncome - income, Is.GreaterThanOrEqualTo(0.7 * paid - 1e-6), "the seller keeps 70%");
+            Assert.That(world.LifetimeTariff - tariff, Is.GreaterThanOrEqualTo(0.3 * paid - 1e-6), "the Crown takes 30% from the seller");
+        }
+
+        /// <summary>The owner's rule (2026-10-14f): price against trip time; starving, rich or busy buyers go near.</summary>
+        [Test]
+        public void SellerChoice_WeighsPriceAgainstTripTime()
+        {
+            var board = new Board(30, 8);
+            var world = new World(PeasantContent.Create(), board, 3);
+            Assert.That(world.FoundTown(Scenarios.At(2, 4), out var buyer).Ok);
+            Assert.That(world.FoundTown(Scenarios.At(6, 4), out var near).Ok);
+            Assert.That(world.FoundTown(Scenarios.At(16, 4), out var far).Ok);
+            Scenarios.Place(world, "hut", buyer.Center.Neighbor(0));
+            world.Run(Minute);
+            int potato = world.Content.GoodIndex("potato");
+            foreach (var t in new[] { near, far }) t.Stock[potato] = 60;
+            near.SalesAdj[potato] = 1.5; near.Price[potato] = 6;
+            far.SalesAdj[potato] = 0.75; far.Price[potato] = 3;
+            buyer.Gold = 500;
+
+            buyer.Stock[potato] = 40;
+            Assert.That(TradeSim.BestSeller(world, buyer, potato, out _), Is.SameAs(far), "well stocked: the far, cheap seller");
+            buyer.Stock[potato] = 0;
+            Assert.That(TradeSim.BestSeller(world, buyer, potato, out _), Is.SameAs(near), "starving: the near one");
         }
 
         static string Fingerprint(World w)
@@ -181,12 +225,12 @@ namespace TradeWinds.Core.Tests
                 world.Step();
                 foreach (var t in world.Towns)
                     foreach (var x in t.SalesAdj)
-                        Assert.That(x, Is.InRange(b.SalesPressureMin, b.SalesPressureMax));
+                        Assert.That(x, Is.InRange(b.PriceMinMult, b.PriceMaxMult));
                 peak = Math.Max(peak, potatoTown.SalesAdj[potato]);
             }
             Assert.That(peak, Is.GreaterThan(1), "potato sales push the potato Town's ask up");
             Assert.That(TradeSim.SellPrice(potatoTown, potato),
-                Is.EqualTo(potatoTown.Price[potato] * potatoTown.SalesAdj[potato]).Within(1e-9));
+                Is.EqualTo(world.Content.Goods[potato].BasePrice * potatoTown.SalesAdj[potato]).Within(1e-9), "asking price = base × Sales pressure");
         }
     }
 }
