@@ -2,18 +2,14 @@
 
 Updated 2026-10-12 16:00. The plan by milestone, kept in docs/design/plan.json; the Hub's Plan tab and docs/design/PLAN.md are built from it. Do not edit PLAN.md by hand: edit plan.json and run `node tools/plan/build-plan.cjs`.
 
-**39 of 48 tasks done**, 1 in progress, 0 to do, 2 blocked, 6 waiting.
-
-## Being worked on now
-
-- **M4** Balance pass: importers, Tariff income, rich Towns: Balance designer (helper agent): tuning numbers in a background copy toward Victory at 3.5–4 h, ≤10 Gives, no 100k Purse before 3.5 h, Estate ≥95
+**40 of 48 tasks done**, 0 in progress, 0 to do, 2 blocked, 6 waiting.
 
 | # | Milestone | Gate | Status | Tasks done |
 |---|---|---|---|---|
 | M1 | Economy core |  | Done | 3 / 3 |
 | M2 | The Kingdom |  | Done | 5 / 5 |
 | M3 | Progression |  | Done | 5 / 5 |
-| M4 | 1.0 |  | Blocked | 26 / 35 |
+| M4 | 1.0 |  | Blocked | 27 / 35 |
 
 **Task status:** Done: built and checked. In progress: an agent is working on it now (see Being worked on now). To do: ready to start, nothing stops it. Blocked: cannot start until something arrives (art, an answer, another task). Waiting: could start, but not a good time yet (the reason is shown).
 
@@ -101,4 +97,4 @@ Make it a finished game: real art, the balance answers you choose, the extras yo
 | Done | Round 6: prices vs the Tax break-even | Answered 2026-11-30: buyers won't pay more than 1.25× base for Goods their residents use, unless starving. | Mariusz |
 | Waiting | Look at the new screens in the Editor | Built and compiled headless, never seen running: the Goods list and graph (top left), the Missions and Event Log cards (moved bottom left), the build bar, the Overview, alert icons and Trader labels. Road and Bridge tools are now one-shot (Shift keeps them). | Mariusz |
 | Done | Tax per house, buyer price cap, right-click | In the game: a house pays Tax only while its Basic Needs are 80% supplied, plus a bonus per Luxury; happiness no longer changes Tax; Towns won't pay over 1.25× base for their residents' Goods unless starving; right-click cancels the tool. 54 tests; Victory at 165 game-minutes. | Claude |
-| In progress | Balance pass: importers, Tariff income, rich Towns **(NOW)** | Your rules are all in; the numbers need tuning (you asked me to test and find good numbers). In the scripted run importing Towns still run dry (118 Gives), the Crown's Tariff fell to 185k by Victory, the richest Purse passes 100k at about 2h20, and the Aristocrat Estate dips after Victory. Figures in docs/guides/balance.md. | Claude |
+| Done | Balance pass: importers, Tariff income, rich Towns | Done (scripted run): Victory at 214 game-minutes (was 165), Gives 5 (was 125), no Purse over 100k (92k at the end), Estate 100% after Victory (was 86). Changed: needs per person ×0.6 (Tax follows), research materials ×3, Hut upgrades 3,000–8,000 gold, Bakery output 5, Sales pressure counts a sale for 15 s. Cost: a tight first 100 minutes for the Treasury (asked in the Questions tab). | Claude |
