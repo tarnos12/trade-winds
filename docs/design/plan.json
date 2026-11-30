@@ -362,19 +362,17 @@
         },
         {
           "title": "Round 5: Tax rule and right-click",
-          "detail": "Three open questions in the Questions tab: when a Basic Need counts as supplied for Tax, whether happiness still scales Tax, and right-click vs right-drag.",
-          "status": "waiting",
+          "detail": "Answered 2026-11-30: Tax only while every Basic Need is 80% supplied; happiness only moves people; right-click cancels, dragging pans.",
+          "status": "done",
           "size": "S",
-          "owner": "Mariusz",
-          "blockedBy": "Your answers in the Questions tab"
+          "owner": "Mariusz"
         },
         {
           "title": "Round 6: prices vs the Tax break-even",
-          "detail": "Building your rules showed prices settle near 2× while Tax breaks even at 1.25×, so importers lose money and exporters pass 100k early. One question in the Questions tab.",
-          "status": "waiting",
+          "detail": "Answered 2026-11-30: buyers won't pay more than 1.25× base for Goods their residents use, unless starving.",
+          "status": "done",
           "size": "S",
-          "owner": "Mariusz",
-          "blockedBy": "Your answer in the Questions tab"
+          "owner": "Mariusz"
         },
         {
           "title": "Look at the new screens in the Editor",
@@ -383,6 +381,14 @@
           "size": "S",
           "owner": "Mariusz",
           "blockedBy": "A look in Unity or the Windows build"
+        },
+        {
+          "title": "Tax per house, buyer price cap, right-click",
+          "detail": "Your round 5–6 answers: each house pays Tax only while its Basic Needs are 80% supplied, plus a bonus per Luxury; happiness no longer changes Tax; Towns won't pay over 1.25× base for their residents' Goods unless starving; right-click cancels the tool.",
+          "status": "waiting",
+          "size": "M",
+          "owner": "Claude",
+          "blockedBy": "The code cleanup merging first (it changes the same files)"
         }
       ]
     }

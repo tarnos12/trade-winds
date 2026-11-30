@@ -1,0 +1,11 @@
+{
+  "date": "2026-11-30",
+  "source": "Owner answers pasted from the Hub's Questions tab (verbatim): rounds 5 and 6.",
+  "raw": "tax_basic_provided: Each Basic Need at least 80% supplied over the last minute; if any one is below, that house pays no Tax\ntax_happiness_role: No: happiness only decides how many people move in or leave; the gold comes from the Goods provided\nright_click: A right-click without moving the mouse cancels; holding and dragging still pans (middle-drag and WASD too)\nprice_vs_breakeven: Buyers stop paying more than their residents' Tax covers (about 1.25× base for a Good their residents use), unless they are starving; a seller nobody buys from then gets cheaper on its own  | note: Keep in mind that resident tax isnt all money town produces...residents work in different buildings producing goods which are sold for profit.",
+  "answers": {
+    "tax_basic_provided": { "pick": "all_80", "outcome": "A house pays Tax only while each of its Basic Needs is at least 80% supplied over the last minute." },
+    "tax_happiness_role": { "pick": "no", "outcome": "Happiness no longer scales Tax; it only decides how many people move in or leave. Luxuries add a bonus per Luxury supplied (owner note of 2026-10-14f: 'each luxury gives bonus gold ... balance it'), set by the same 1.25x break-even rule." },
+    "right_click": { "pick": "click_vs_drag", "outcome": "Right-click without moving cancels the tool in hand; holding and dragging still pans." },
+    "price_vs_breakeven": { "pick": "buyer_limit", "note": "Resident Tax is not all the money a Town makes: its workers produce Goods it sells for profit.", "outcome": "The price cap (1.25x base unless starving) applies only to Goods the Town's residents use; production inputs and building materials stay uncapped, since the Town earns from what it makes with them." }
+  }
+}
