@@ -17,18 +17,12 @@ MonoBehaviour:
     StartTreasury: 10000
     RoadCostPerHex: 5
     TariffRate: 0.3
-    TariffFromSeller: 0
     TaxScale: 1
     UpkeepPerMinByTier:
     - 0
     - 0
     - 0
     - 0
-    PurseCapByLevel:
-    - 3000
-    - 6000
-    - 12000
-    - 20000
     CrownTransfer: 1000
     CrownCooldownSec: 120
     GiveHappiness: 10
@@ -43,6 +37,14 @@ MonoBehaviour:
     RoyalTraderCapacity: 10
     CastleSellPriceMultiplier: 1
     ProvisionsStart: 15
+    CastleOrderLimit: 20
+    CastleOrderLimitStep: 10
+    ProvisionerPotato: 2
+    ProvisionerYield: 1
+    AdvancedProvisionerPotato: 1
+    AdvancedProvisionerFish: 1
+    AdvancedProvisionerYield: 2
+    ScoutRefillStep: 0.5
     ProvisionsCap: 30
     ProvisionerSec: 3
     ProvisionerBuyLimit: 40
@@ -57,10 +59,14 @@ MonoBehaviour:
     ScoutRevealRadius: 2
     ScoutSearchRadius: 8
     ScoutCarry: 10
-    ScoutHexesPerTick: 1
     ScoutPauseTicks: 4
     TownFoundCost: 1000
     TownStartGold: 1000
+    TownStartStock:
+    - Id: wood
+      Amount: 60
+    - Id: potato
+      Amount: 40
     TownCap: 4
     TownBuildSec: 10
     TownSellGraceSec: 30
@@ -74,7 +80,8 @@ MonoBehaviour:
     - 900
     BatchSec: 16
     ProducerStoreCap: 30
-    UpgradeSec: 4
+    UpgradeSecPerLevel: 2
+    UpgradeSecMax: 20
     BasicHappy: 70
     LuxuryHappy: 30
     FullHousingAt: 70
@@ -85,20 +92,33 @@ MonoBehaviour:
     DeclinePerTick: 0.05
     DeclineDelayTicks: 3
     TaxBonusPerHappyPoint: 0.02
+    TaxBreakEvenPriceMult: 1.25
     WorkSpeedBase: 0.5
     WorkSpeedPerHappy: 0.7
     HouseBufferSec: 60
     HouseBufferMin: 4
     InputBufferSec: 60
     BasicReserveSec: 60
-    EstateWinHappiness: 99.5
+    ShortCoverMin: 2
     PorterCapacity: 10
     PorterSecPerHex: 1
-    PriceCoverMin: 2
-    PriceMinConsumptionPerMin: 0.5
-    PriceCeiling: 1.9
-    PriceFloor: 0.4
-    PriceEase: 0.1
+    PorterWeightBasic: 2
+    PorterWeightLuxury: 1
+    PorterWeightInput: 1.5
+    PorterMinGap: 1
+    PorterMinGapShare: 0.5
+    PriceMinMult: 0.25
+    PriceMaxMult: 5
+    PriceRiseMinutes:
+    - 5
+    - 25
+    - 90
+    PriceFallMinutes:
+    - 5
+    - 55
+    SalesActiveSec: 30
+    PriceSampleSec: 2
+    FlowMemorySec: 300
     TraderCapacity: 10
     BuyFloor: 6
     BuyCoverMin: 1.5
@@ -108,9 +128,13 @@ MonoBehaviour:
     MinLegTicks: 4
     OffRoadCostMultiplier: 2
     BackHaul: 1
-    SalesPressureUp: 0.05
-    SalesPressureDown: 0.015
-    SalesPressureMin: 0.75
-    SalesPressureMax: 1.35
-    SalesPressureGraceSec: 20
+    TimeValuePerTick: 0.025
+    UrgencyWeight: 3
+    WealthWeight: 0.5
+    RichPurse: 5000
+    BusyWeight: 2
+    BridgeCostPerHex: 25
+    MaxBridgeLength: 3
+    AlertSatisfaction: 0.5
+    AlertUnhappy: 30
     LoadItemsPerSec: 2.5
