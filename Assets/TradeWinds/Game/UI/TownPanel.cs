@@ -33,9 +33,7 @@ namespace TradeWinds.Game
                 return;
             }
 
-            double purseCap = TownSim.PurseCap(w, t);
-            Root.Add(Ui.Text($"Purse {t.Gold:N0}" + (purseCap > 0 ? $"/{purseCap:N0}" : "") + $" gold   ·   Slots {w.SlotsUsed(t)}/{w.SlotCap(t)}   ·   Tax {t.TaxEarned:N0}   ·   Tariff earned for the Crown {t.TariffGenerated:N0}", 13));
-            if (purseCap > 0 && t.Gold >= purseCap - 0.5) Root.Add(Ui.Text("Purse full: the residents spend anything above the limit. Level the Town up for a bigger purse.", 12, false, Palette.Warn));
+            Root.Add(Ui.Text($"Purse {t.Gold:N0} gold   ·   Slots {w.SlotsUsed(t)}/{w.SlotCap(t)}   ·   Tax {t.TaxEarned:N0}   ·   Tariff earned for the Crown {t.TariffGenerated:N0}", 13));
 
             var level = w.CanLevelUp(t);
             string levelText = t.Level < bal.SlotsByLevel.Length ? $"Level up ({bal.TownLevelCost[t.Level - 1]:0}g)" : "Max level";

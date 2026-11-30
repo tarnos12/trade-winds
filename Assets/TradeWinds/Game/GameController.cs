@@ -12,7 +12,9 @@ namespace TradeWinds.Game
         Town,
         Building,
         Road,
+        /// <summary>Destroy road: removes a road or a Bridge hex.</summary>
         RemoveRoad,
+        Bridge,
         Destroy,
         ScoutFlag,
     }
@@ -98,7 +100,7 @@ namespace TradeWinds.Game
             if (!openMenu)
             {
                 SetSpeed(1);
-                Hud?.Toast("A new realm! Click Town (1000g) in the build bar, then open ground beside a forest.");
+                Hud?.Toast("A new realm! Press 1, then 1 (Found Town, 1000g) and click open ground beside a forest.");
                 SaveNow();
             }
         }
@@ -237,6 +239,7 @@ namespace TradeWinds.Game
                 HandleKeys();
                 CameraRig.Tick(overUi);
                 HandlePointer(overUi);
+                EndPaintStroke();
             }
 
             bool running = Speed > 0 && !_focusPaused && !MenuOpen && !(Hud != null && Hud.ModalOpen);
@@ -278,12 +281,15 @@ namespace TradeWinds.Game
             var kb = Keyboard.current;
             if (kb == null || (Hud != null && Hud.TextFieldFocused)) return;
             if (kb.spaceKey.wasPressedThisFrame) TogglePause();
-            if (kb.digit1Key.wasPressedThisFrame) SetSpeed(1);
-            if (kb.digit2Key.wasPressedThisFrame) SetSpeed(2);
-            if (kb.digit4Key.wasPressedThisFrame) SetSpeed(4);
+            if (kb.f1Key.wasPressedThisFrame) SetSpeed(1);
+            if (kb.f2Key.wasPressedThisFrame) SetSpeed(2);
+            if (kb.f3Key.wasPressedThisFrame) SetSpeed(4);
             if (kb.rKey.wasPressedThisFrame) Hud?.ToggleResearch();
-            if (kb.kKey.wasPressedThisFrame) SelectCastle();
-            if (kb.mKey.wasPressedThisFrame) Sfx?.ToggleMute();
+            if (kb.tKey.wasPressedThisFrame) SelectCastle();
+            // Build bar: 1-6 open a tab; with a tab open, 1-8 pick its item.
+            var digits = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key, kb.digit7Key, kb.digit8Key };
+            for (int i = 0; i < digits.Length; i++)
+                if (digits[i].wasPressedThisFrame && Hud != null) { Hud.PressDigit(i + 1); break; }
             if (kb.escapeKey.wasPressedThisFrame)
             {
                 if (Hud != null && Hud.CloseTopmost()) return;
@@ -314,13 +320,28 @@ namespace TradeWinds.Game
 
             var check = Check(hex);
             Board.SetHover(hex, check.Ok);
-            HoverHint = Describe(hex) + (Tool == ToolKind.Inspect || check.Ok ? "" : "  —  " + check.Reason);
+            string alerts = Board.AlertHint(hex);
+            HoverHint = Describe(hex) + (Tool == ToolKind.Inspect || check.Ok ? "" : "  —  " + check.Reason)
+                        + (alerts.Length > 0 ? "\n" + alerts : "");
 
             bool click = mouse.leftButton.wasPressedThisFrame;
             bool paint = mouse.leftButton.isPressed && (Tool == ToolKind.Road || Tool == ToolKind.RemoveRoad);
             if (!click && !paint) return;
+            _painted = true;
             Apply(hex, click);
         }
+
+        /// <summary>Roads and Bridges are one-shot like the other tools: after the click (or the drag) the tool is put away unless Shift is held.</summary>
+        void EndPaintStroke()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null || !_painted || mouse.leftButton.isPressed) return;
+            _painted = false;
+            bool keep = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
+            if (!keep && (Tool == ToolKind.Road || Tool == ToolKind.RemoveRoad || Tool == ToolKind.Bridge)) SelectTool(ToolKind.Inspect);
+        }
+
+        bool _painted;
 
         CommandResult Check(Hex hex)
         {
@@ -331,7 +352,10 @@ namespace TradeWinds.Game
                 case ToolKind.Road:
                     if (World.Roads.Contains(hex)) return CommandResult.Fail("Already a road.");
                     if (!World.IsRevealed(hex)) return CommandResult.Fail("Unexplored.");
-                    return World.Board.IsPassable(hex) ? CommandResult.Success : CommandResult.Fail("Roads can't cross water or mountains.");
+                    if (World.Board[hex] == Core.Terrain.Water || World.Board[hex] == Core.Terrain.Fish) return CommandResult.Fail("Water needs a Bridge (Tools tab).");
+                    return World.Board.IsPassable(hex) ? CommandResult.Success : CommandResult.Fail("Roads can't cross mountains.");
+                case ToolKind.Bridge:
+                    return World.CanBuildBridge(hex);
                 case ToolKind.RemoveRoad:
                     return World.Roads.Contains(hex) ? CommandResult.Success : CommandResult.Fail("No road here.");
                 case ToolKind.Destroy:
@@ -380,6 +404,14 @@ namespace TradeWinds.Game
                     if (World.Roads.Contains(hex)) break;
                     var r = World.BuildRoad(hex);
                     if (!r.Ok && click) Hud?.Toast(r.Reason);
+                    break;
+                }
+                case ToolKind.Bridge:
+                {
+                    // One bridge hex per click (no drag painting).
+                    if (!click) break;
+                    var r = World.BuildBridge(hex);
+                    if (!r.Ok) Hud?.Toast(r.Reason);
                     break;
                 }
                 case ToolKind.RemoveRoad:

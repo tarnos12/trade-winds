@@ -38,6 +38,32 @@ namespace TradeWinds.Game
         SpriteRenderer _selection;
         Transform _dynamicRoot;
 
+        // Overlays: Resource Flow, alert icons, Trader cargo labels.
+        sealed class AlertIcon
+        {
+            public SpriteRenderer Body;
+            public TextMesh Glyph;
+        }
+
+        sealed class CargoLabel
+        {
+            public GameObject Root;
+            public TextMesh Text;
+            public MeshRenderer Mesh;
+            public SpriteRenderer Back;
+        }
+
+        int _flowGood = -1;
+        float _nextOverlay;
+        int _cargoUsed;
+        Camera _cam;
+        readonly List<SpriteRenderer> _flowLines = new List<SpriteRenderer>();
+        readonly List<SpriteRenderer> _flowRings = new List<SpriteRenderer>();
+        readonly List<AlertIcon> _alertIcons = new List<AlertIcon>();
+        readonly List<CargoLabel> _cargoLabels = new List<CargoLabel>();
+        readonly Dictionary<Hex, List<string>> _alertHints = new Dictionary<Hex, List<string>>();
+        const int OrderFlowLine = 5, OrderFlowRing = 9, OrderAlert = 20;
+
         sealed class Token
         {
             public GameObject Root;
@@ -61,6 +87,14 @@ namespace TradeWinds.Game
             _porterPool.Clear();
             _scoutPool.Clear();
             _markerPool.Clear();
+            _flowLines.Clear();
+            _flowRings.Clear();
+            _alertIcons.Clear();
+            _cargoLabels.Clear();
+            _alertHints.Clear();
+            _flowGood = -1;
+            _nextOverlay = 0;
+            _cam = Camera.main;
 
             TerrainMap.ClearAllTiles();
             RoadMap.ClearAllTiles();
@@ -220,6 +254,100 @@ namespace TradeWinds.Game
             DrawTraders(alpha);
             DrawPorters(alpha);
             DrawScouts();
+            UpdateOverlays();
+        }
+
+        /// <summary>Turn Resource Flow on for a Good (green ring: makes it, orange ring: uses it, lines: who sells to whom); -1 = off.</summary>
+        public void SetFlowGood(int good)
+        {
+            _flowGood = good;
+            _nextOverlay = 0;
+        }
+
+        /// <summary>Hover text for the alerts on a hex ("" when none).</summary>
+        public string AlertHint(Hex hex) =>
+            _alertHints.TryGetValue(hex, out var list) ? string.Join("\n", list) : "";
+
+        void UpdateOverlays()
+        {
+            if (Time.unscaledTime < _nextOverlay) return;
+            _nextOverlay = Time.unscaledTime + 0.25f;
+            DrawAlerts();
+            DrawFlow();
+        }
+
+        void DrawAlerts()
+        {
+            _alertHints.Clear();
+            var counts = new Dictionary<Hex, int>();
+            int used = 0;
+            foreach (var a in Alerts.For(_world))
+            {
+                var hex = a.Building != null ? a.Building.Hex : a.Town.Center;
+                counts.TryGetValue(hex, out int n);
+                counts[hex] = n + 1;
+                while (_alertIcons.Count <= used) _alertIcons.Add(NewAlertIcon());
+                var icon = _alertIcons[used++];
+                icon.Body.gameObject.SetActive(true);
+                icon.Body.color = AlertText.ColorOf(a.Kind);
+                icon.Glyph.text = AlertText.Glyph(a.Kind);
+                icon.Body.transform.position = HexToWorld(hex) + new Vector3(0.3f - n * 0.22f, 0.34f, 0);
+                if (!_alertHints.TryGetValue(hex, out var hints)) _alertHints[hex] = hints = new List<string>();
+                hints.Add(AlertText.For(_world, a));
+            }
+            for (int i = used; i < _alertIcons.Count; i++) _alertIcons[i].Body.gameObject.SetActive(false);
+        }
+
+        AlertIcon NewAlertIcon()
+        {
+            const float size = 0.24f;
+            var body = NewSprite("Alert", SpriteFactory.Circle, Color.white, OrderAlert);
+            body.transform.localScale = Vector3.one * size;
+            var glyph = NewText(body.transform, "Glyph", 0.03f / size, OrderAlert + 1);
+            glyph.color = Palette.Ink;
+            glyph.fontStyle = FontStyle.Bold;
+            return new AlertIcon { Body = body, Glyph = glyph };
+        }
+
+        void DrawFlow()
+        {
+            int rings = 0, lines = 0;
+            if (_flowGood >= 0)
+            {
+                var makers = Market.Makers(_world, _flowGood);
+                var users = Market.Users(_world, _flowGood);
+                foreach (var t in makers) FlowRing(rings++, t.Center, 1.2f, Palette.Good);
+                foreach (var t in users) FlowRing(rings++, t.Center, 0.98f, new Color(1f, 0.6f, 0.15f));
+                var flows = Market.Flows(_world, _flowGood);
+                double max = 0.0001;
+                foreach (var f in flows) if (f.Amount > max) max = f.Amount;
+                foreach (var f in flows)
+                {
+                    Hex? from = f.Seller != null ? f.Seller.Center : _world.Castle?.Center;
+                    Hex? to = f.Buyer != null ? f.Buyer.Center : _world.Castle?.Center;
+                    if (from == null || to == null) continue;
+                    var a = HexToWorld(from.Value);
+                    var b = HexToWorld(to.Value);
+                    var d = b - a;
+                    float len = d.magnitude;
+                    if (len < 0.01f) continue;
+                    var sr = Pooled(_flowLines, lines++, "FlowLine", OverlayArt.Pixel, Color.white, OrderFlowLine, 1f);
+                    sr.transform.position = (a + b) * 0.5f;
+                    sr.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                    sr.transform.localScale = new Vector3(len, Mathf.Lerp(0.05f, 0.2f, (float)(f.Amount / max)), 1f);
+                    sr.color = f.WantedOnly ? new Color(1f, 0.6f, 0.15f, 0.3f) : new Color(Palette.Trader.r, Palette.Trader.g, Palette.Trader.b, 0.85f);
+                }
+            }
+            for (int i = rings; i < _flowRings.Count; i++) _flowRings[i].gameObject.SetActive(false);
+            for (int i = lines; i < _flowLines.Count; i++) _flowLines[i].gameObject.SetActive(false);
+        }
+
+        void FlowRing(int index, Hex center, float scale, Color color)
+        {
+            var sr = Pooled(_flowRings, index, "FlowRing", OverlayArt.Ring, color, OrderFlowRing, 1f);
+            sr.transform.position = HexToWorld(center);
+            sr.transform.localScale = Vector3.one * scale;
+            sr.color = color;
         }
 
         public void SetHover(Hex? hex, bool valid)
@@ -378,6 +506,7 @@ namespace TradeWinds.Game
         void DrawTraders(float alpha)
         {
             int used = 0;
+            _cargoUsed = 0;
             double now = _world.Tick + alpha;
             foreach (var town in _world.Towns)
                 foreach (var t in town.Traders)
@@ -386,6 +515,7 @@ namespace TradeWinds.Game
                 foreach (var t in _world.Castle.Traders)
                     DrawTrader(t, now, ref used, Palette.Castle);
             for (int i = used; i < _traderPool.Count; i++) _traderPool[i].gameObject.SetActive(false);
+            for (int i = _cargoUsed; i < _cargoLabels.Count; i++) _cargoLabels[i].Root.SetActive(false);
         }
 
         void DrawTrader(Trader t, double now, ref int used, Color color)
@@ -411,6 +541,65 @@ namespace TradeWinds.Game
             sr.transform.position = pos + new Vector3(0, 0.12f, 0);
             bool loaded = t.State == TraderState.Inbound || t.State == TraderState.Unloading || t.CarryGood >= 0;
             sr.color = loaded ? color : Color.Lerp(color, Color.white, 0.5f);
+
+            // Cargo label: heading out = gold carried and, greyed, what it wants; heading home = what it bought.
+            if (_cam != null && _cam.orthographicSize > 10f) return;
+            string text = CargoText(t);
+            if (text.Length == 0) return;
+            while (_cargoLabels.Count <= _cargoUsed) _cargoLabels.Add(NewCargoLabel());
+            var label = _cargoLabels[_cargoUsed++];
+            label.Root.SetActive(true);
+            label.Root.transform.position = pos + new Vector3(0, 0.42f, 0);
+            if (label.Text.text != text) label.Text.text = text;
+            var size = label.Mesh.bounds.size;
+            label.Back.transform.localScale = new Vector3(size.x + 0.08f, size.y + 0.04f, 1f);
+        }
+
+        string CargoText(Trader t)
+        {
+            if (t.Good < 0 && t.CarryGood < 0) return "";
+            var goods = _world.Content.Goods;
+            if (t.State == TraderState.Outbound)
+            {
+                string s = $"{t.Gold:0}g";
+                if (t.Good >= 0) s += $" · <color=#9a9a9a>{t.Amount:0} {goods[t.Good].Name}</color>";
+                if (t.CarryGood >= 0) s += $"  +{t.CarryAmount:0} {goods[t.CarryGood].Name}";
+                return s;
+            }
+            string bought = t.Good >= 0 ? $"{t.Amount:0} {goods[t.Good].Name}" : "";
+            if (t.Gold >= 1) bought += (bought.Length > 0 ? " · " : "") + $"{t.Gold:0}g";
+            return bought;
+        }
+
+        CargoLabel NewCargoLabel()
+        {
+            var root = new GameObject("Cargo");
+            root.transform.SetParent(_dynamicRoot, false);
+            var back = new GameObject("Back").AddComponent<SpriteRenderer>();
+            back.transform.SetParent(root.transform, false);
+            back.sprite = OverlayArt.Pixel;
+            back.color = new Color(0.07f, 0.055f, 0.04f, 0.72f);
+            back.sortingOrder = OrderTrader + 1;
+            var text = NewText(root.transform, "Text", 0.035f, OrderTrader + 2);
+            text.color = Palette.Paper;
+            return new CargoLabel { Root = root, Text = text, Mesh = text.GetComponent<MeshRenderer>(), Back = back };
+        }
+
+        TextMesh NewText(Transform parent, string name, float characterSize, int order)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var tm = go.AddComponent<TextMesh>();
+            tm.font = _font;
+            tm.fontSize = 64;
+            tm.characterSize = characterSize;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.richText = true;
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = _font.material;
+            mr.sortingOrder = order;
+            return tm;
         }
 
         void DrawPorters(float alpha)
