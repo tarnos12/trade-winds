@@ -391,9 +391,10 @@
         {
           "title": "Balance pass: importers, Tariff income, rich Towns",
           "detail": "Your rules are all in; the numbers need tuning (you asked me to test and find good numbers). In the scripted run importing Towns still run dry (118 Gives), the Crown's Tariff fell to 185k by Victory, the richest Purse passes 100k at about 2h20, and the Aristocrat Estate dips after Victory. Figures in docs/guides/balance.md.",
-          "status": "todo",
+          "status": "in-progress",
           "size": "M",
-          "owner": "Claude"
+          "owner": "Claude",
+          "now": "Balance designer (helper agent): tuning numbers in a background copy toward Victory at 3.5–4 h, ≤10 Gives, no 100k Purse before 3.5 h, Estate ≥95"
         }
       ]
     }
