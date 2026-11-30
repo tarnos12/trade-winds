@@ -31,6 +31,8 @@ namespace TradeWinds.Core
         // Houses (needs) and processors (inputs)
         public double[] Buffer;
         public double[] BufferInbound;
+        /// <summary>Houses: how well each Good its residents need was supplied lately (0..1, ~1 game-minute memory).</summary>
+        public double[] Supplied;
         public double Residents;
 
         public bool IsHouse => Def.Kind == BuildingKind.House;
@@ -191,6 +193,7 @@ namespace TradeWinds.Core
         internal long CacheTick = -1;
         internal bool[] ConsumesCache;
         internal bool[] BasicCache;
+        internal bool[] ResidentCache;
         internal double[] ConstructionCache;
 
         // Ledger (lifetime)

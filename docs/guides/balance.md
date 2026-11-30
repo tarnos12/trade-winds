@@ -47,6 +47,25 @@ Finding (asked as round 6): buyers pay whatever is asked, so a Good that keeps s
 That is above the 1.25x break-even, so importing Towns lose money on every purchase (the scripted player Gives
 135 times) while exporters pass 100k at about 2h20.
 
+## Price cap and Tax per house (owner, 2026-11-30)
+
+Buyers won't pay over 1.25× base for their residents' Goods unless starving; Tax only while a house's Basic Needs
+are 80% supplied, plus a Luxury bonus; happiness no longer scales Tax. Scripted run:
+
+| min | richest Purse | poorest | Tax/min | Tariff/min | Treasury | avg asking price | Gives so far |
+|---|---|---|---|---|---|---|---|
+| 40 | 11,721 | 1 | 1,464 | 294 | 3,567 | 1.27x | 0 |
+| 80 | 46,544 | 22 | 4,572 | 1,344 | 5,128 | 1.37x | 22 |
+| 120 | 88,042 | 24 | 4,447 | 1,819 | 20,989 | 1.54x | 66 |
+| 160 | 128,259 | 6 | 5,114 | 1,714 | 35,994 | 1.26x | 118 |
+| Victory (165) | | | | | 39,295 | | |
+
+What changed: prices came down (about 1.3–1.5× instead of 2×) and Victory comes sooner (165 min, was 199), but
+the Crown earns far less Tariff (185k by Victory, was 469k), importing Towns still run dry (118 Gives), the
+richest Purse still passes 100k (about 2h20), and the Aristocrat Estate dips to 87% right after Victory
+(expensive Goods wait for the "starving" exception). Counting a Town as starving earlier (below 50% instead of
+25%) made it worse: no Victory by 180 min.
+
 ## Superseded: purse limits (2026-10-12, removed by the owner 2026-10-14)
 
 Each Town's purse holds at most **3,000 / 6,000 / 12,000 / 20,000 gold** at levels 1–4; above that the residents

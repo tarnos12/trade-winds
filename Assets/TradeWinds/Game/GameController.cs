@@ -240,6 +240,7 @@ namespace TradeWinds.Game
                 CameraRig.Tick(overUi);
                 HandlePointer(overUi);
                 EndPaintStroke();
+            RightClickCancel();
             }
 
             bool running = Speed > 0 && !_focusPaused && !MenuOpen && !(Hud != null && Hud.ModalOpen);
@@ -342,6 +343,22 @@ namespace TradeWinds.Game
         }
 
         bool _painted;
+        Vector2 _rightDownAt;
+
+        /// <summary>Owner, 2026-11-30: a right-click without moving the mouse cancels the tool in hand;
+        /// holding and dragging still pans the camera (CameraRig).</summary>
+        void RightClickCancel()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null) return;
+            if (mouse.rightButton.wasPressedThisFrame) _rightDownAt = mouse.position.ReadValue();
+            if (!mouse.rightButton.wasReleasedThisFrame) return;
+            if ((mouse.position.ReadValue() - _rightDownAt).sqrMagnitude > RightClickSlopPx * RightClickSlopPx) return;
+            if (Tool != ToolKind.Inspect) SelectTool(ToolKind.Inspect);
+        }
+
+        /// <summary>How far (screen pixels) the mouse may move between press and release and still count as a click.</summary>
+        const float RightClickSlopPx = 6f;
 
         CommandResult Check(Hex hex)
         {

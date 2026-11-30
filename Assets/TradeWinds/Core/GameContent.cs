@@ -198,6 +198,10 @@ namespace TradeWinds.Core
                 double cost = 0;
                 foreach (var n in t.Basic) cost += n.Amount * goods[n.Good].BasePrice;
                 t.TaxPerPersonPerMin = breakEven * cost;
+                // Each Luxury pays back what it costs at the same break-even price (owner: "balance it so it makes sense").
+                t.LuxuryBonusPerMin = new double[t.Luxury.Length];
+                for (int i = 0; i < t.Luxury.Length; i++)
+                    t.LuxuryBonusPerMin[i] = breakEven * t.Luxury[i].Amount * goods[t.Luxury[i].Good].BasePrice;
             }
 
             // ---- Research

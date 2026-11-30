@@ -251,6 +251,7 @@ namespace TradeWinds.Core
                         double want = bld.Residents * b.PerTick(needs.Basic[i].Amount) * basicMult;
                         bool has = bld.Buffer[needs.Basic[i].Good] + 1e-9 >= want;
                         basicSat[i] += weight * (has ? 1 : 0);
+                        Remember(bld, needs.Basic[i].Good, has, b);
                         if (!has) allBasic = false;
                     }
 
@@ -265,11 +266,13 @@ namespace TradeWinds.Core
                         var n = needs.Luxury[i];
                         double want = bld.Residents * b.PerTick(n.Amount) * luxMult;
                         town.ConsumptionPerMin[n.Good] += bld.Residents * n.Amount * luxMult;
-                        if (bld.Buffer[n.Good] + 1e-9 >= want)
+                        bool has = bld.Buffer[n.Good] + 1e-9 >= want;
+                        if (has)
                         {
                             bld.Buffer[n.Good] -= want;
                             luxSat[i] += weight;
                         }
+                        Remember(bld, n.Good, has, b);
                     }
                 }
 
@@ -296,6 +299,9 @@ namespace TradeWinds.Core
         }
 
         static bool OnShelf(Town town, Building house, int good) => house.Buffer[good] > 0 || town.Stock[good] > 0;
+
+        static void Remember(Building house, int good, bool supplied, Balance b) =>
+            house.Supplied[good] += ((supplied ? 1 : 0) - house.Supplied[good]) * b.SupplySmoothing;
 
         static void UpdatePopulation(World world, Town town)
         {
@@ -340,14 +346,20 @@ namespace TradeWinds.Core
         {
             var content = world.Content;
             var b = content.Balance;
-            for (int tier = 0; tier < 4; tier++)
+            // Owner, 2026-11-30: each house pays only while every Basic Need is well supplied, plus a bonus per
+            // Luxury supplied; happiness doesn't change it (it only decides how many people live here).
+            foreach (var house in town.Buildings)
             {
-                double pop = town.Population[tier];
-                if (pop <= 0) continue;
-                double mood = town.EffectiveHappiness(tier, world.Tick);
-                double mult = 1 + b.TaxBonusPerHappyPoint * Math.Max(0, mood - b.FullHousingAt);
-                if (mood < b.FullHousingAt) mult *= mood / b.FullHousingAt;
-                double tax = pop * b.PerTick(content.Tiers[tier].TaxPerPersonPerMin) * mult * b.TaxScale;
+                if (!house.Built || !house.IsHouse || house.Residents <= 1e-9) continue;
+                var needs = content.Tiers[(int)house.Def.Tier];
+                bool basics = true;
+                foreach (var n in needs.Basic)
+                    if (house.Supplied[n.Good] < b.TaxSuppliedShare) { basics = false; break; }
+                if (!basics) continue;
+                double perMin = needs.TaxPerPersonPerMin;
+                for (int i = 0; i < needs.Luxury.Length; i++)
+                    if (i < needs.LuxuryBonusPerMin.Length && house.Supplied[needs.Luxury[i].Good] >= b.TaxSuppliedShare) perMin += needs.LuxuryBonusPerMin[i];
+                double tax = house.Residents * b.PerTick(perMin) * b.TaxScale;
                 town.Gold += tax;
                 town.TaxEarned += tax;
                 town.TaxPerMinNow += tax;

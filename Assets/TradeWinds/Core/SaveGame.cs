@@ -16,7 +16,7 @@ namespace TradeWinds.Core
         public int level; public int upgradingTo; public long upgradeStartTick; public bool priority;
         public double[] delivered; public double[] deliveringNow;
         public double workers, pending, outputStore; public int batchTimer;
-        public double[] buffer; public double[] bufferInbound; public double residents;
+        public double[] buffer; public double[] bufferInbound; public double residents; public double[] supplied;
     }
 
     [Serializable]
@@ -228,7 +228,7 @@ namespace TradeWinds.Core
                     upgradingTo = b.UpgradingTo, upgradeStartTick = b.UpgradeStartTick, priority = b.Priority,
                     delivered = Copy(b.Delivered), deliveringNow = Copy(b.DeliveringNow), workers = b.Workers,
                     pending = b.Pending, outputStore = b.OutputStore, batchTimer = b.BatchTimer,
-                    buffer = Copy(b.Buffer), bufferInbound = Copy(b.BufferInbound), residents = b.Residents,
+                    buffer = Copy(b.Buffer), bufferInbound = Copy(b.BufferInbound), residents = b.Residents, supplied = Copy(b.Supplied),
                 });
             foreach (var p in t.Porters)
                 d.porters.Add(new PorterDto
@@ -402,6 +402,7 @@ namespace TradeWinds.Core
                 b.BatchTimer = bd.batchTimer;
                 CopyIn(bd.buffer, b.Buffer);
                 CopyIn(bd.bufferInbound, b.BufferInbound);
+                CopyIn(bd.supplied, b.Supplied);
                 b.Residents = bd.residents;
                 t.Buildings.Add(b);
                 index[b.Id] = b;

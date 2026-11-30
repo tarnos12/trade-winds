@@ -161,6 +161,40 @@ namespace TradeWinds.Core.Tests
             Assert.That(world.LifetimeTariff - tariff, Is.GreaterThanOrEqualTo(0.3 * paid - 1e-6), "the Crown takes 30% from the seller");
         }
 
+        /// <summary>Owner, 2026-11-30: a house pays Tax only while each Basic Need is at least 80% supplied.</summary>
+        [Test]
+        public void Tax_IsPaidOnlyWhileBasicNeedsAreSupplied()
+        {
+            var world = Scenarios.TwoSpecialisedTowns(11, out var potatoTown, out _);
+            world.Run(10 * Minute);
+            Assert.That(potatoTown.TaxPerMin, Is.GreaterThan(0), "supplied houses pay");
+            int wood = world.Content.GoodIndex("wood");
+            foreach (var b in potatoTown.Buildings) if (b.IsHouse) b.Supplied[wood] = 0.5;
+            double before = potatoTown.TaxEarned;
+            world.Step();
+            Assert.That(potatoTown.TaxEarned, Is.EqualTo(before).Within(1e-9), "no Tax while Wood is under 80% supplied");
+        }
+
+        /// <summary>Owner, 2026-11-30: a Town won't pay over 1.25× base for its residents' Goods unless starving.</summary>
+        [Test]
+        public void Buyers_DontOverpayForResidentsGoods_UnlessStarving()
+        {
+            var board = new Board(30, 8);
+            var world = new World(PeasantContent.Create(), board, 3);
+            Assert.That(world.FoundTown(Scenarios.At(2, 4), out var buyer).Ok);
+            Assert.That(world.FoundTown(Scenarios.At(8, 4), out var seller).Ok);
+            Scenarios.Place(world, "hut", buyer.Center.Neighbor(0));
+            world.Run(Minute);
+            int potato = world.Content.GoodIndex("potato");
+            seller.Stock[potato] = 60;
+            seller.SalesAdj[potato] = 2; seller.Price[potato] = 8; // 2× base
+            buyer.Gold = 500;
+            buyer.Stock[potato] = 4;
+            Assert.That(TradeSim.BestSeller(world, buyer, potato, out _), Is.Null, "2× is over the 1.25× cap");
+            buyer.Stock[potato] = 0;
+            Assert.That(TradeSim.BestSeller(world, buyer, potato, out _), Is.SameAs(seller), "starving: pays what it must");
+        }
+
         /// <summary>The owner's rule (2026-10-14f): price against trip time; starving, rich or busy buyers go near.</summary>
         [Test]
         public void SellerChoice_WeighsPriceAgainstTripTime()
