@@ -284,7 +284,7 @@ namespace TradeWinds.Core
                 {
                     Id = "m3", Name = "The King's Scholars", RewardGold = 500,
                     Objectives = new[] { O(ObjectiveKind.Construct, 1, "Build the Research Center", "research_center"), O(ObjectiveKind.ResearchDone, 1, "Complete 1 research") },
-                    Tip = "Place the Research Center next to the Castle (Castle tab), then press R and pick Quarry: the Castle Stock already holds its wood. Research is paid in Goods from the Castle Stock; royal Traders buy more from your Towns.",
+                    Tip = "Place the Research Center next to the Castle (Special tab, key 6), then press R and pick Quarry: the Castle Stock already holds its wood. Research is paid in Goods from the Castle Stock; royal Traders buy more from your Towns.",
                 },
                 new MissionDef
                 {

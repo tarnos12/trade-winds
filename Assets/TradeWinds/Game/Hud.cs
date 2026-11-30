@@ -91,7 +91,7 @@ namespace TradeWinds.Game
         public void MarkDirty() => _dirty = true;
 
         /// <summary>Show <paramref name="text"/> in the hint line while the pointer is over <paramref name="e"/>.</summary>
-        /// <summary>Switch the build bar to a tab (0 = Towns & Roads, 1 = Peasant, ...).</summary>
+        /// <summary>Switch the build bar to a tab (0 = Tools, 1 = Peasant, ...).</summary>
         public void ShowTab(int tab)
         {
             _tab = Mathf.Clamp(tab, 0, Tabs.Length - 1);

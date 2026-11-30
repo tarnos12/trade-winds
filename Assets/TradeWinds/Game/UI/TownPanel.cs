@@ -167,7 +167,7 @@ namespace TradeWinds.Game
             }
             if (b.IsWorkplace)
                 row.Add(Ui.Button(b.Priority ? "Unstar" : "* Priority", () => { w.TogglePriority(b); _hud.MarkDirty(); }));
-            var demolish = Ui.Button("Demolish", () => _hud.Confirm($"Demolish the {b.Def.Name}? Gold is refunded; materials are lost.", () =>
+            var demolish = Ui.Button("Demolish", () => _hud.Confirm($"Demolish the {b.Def.Name}? Its gold ({b.Def.GoldCost:0}) is refunded; anything cut off from {b.Town.Name}'s centre goes too. Materials are lost.", () =>
             {
                 w.DestroyBuilding(b, out _);
                 game.SelectTown(b.Town);

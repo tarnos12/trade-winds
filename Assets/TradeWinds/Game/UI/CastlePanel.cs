@@ -89,9 +89,9 @@ namespace TradeWinds.Game
                 var name = Ui.Text($"{content.Goods[g].Name}: {castle.Stock[g]:0}" + (castle.Inbound[g] > 0.5 ? $" (+{castle.Inbound[g]:0})" : "") + (need > 0 ? $"  research needs {need:0}" : ""), 12);
                 name.style.width = 190;
                 row.Add(name);
-                var buy = Ui.Button(o.Buy ? "Buy *" : "Buy", () => { w.SetCastleOrder(good, !o.Buy, o.Sell, o.Limit); _hud.MarkDirty(); });
+                var buy = Ui.Button(o.Buy ? "Buying ✓" : "Buy", () => { w.SetCastleOrder(good, !o.Buy, o.Sell, o.Limit); _hud.MarkDirty(); });
                 Ui.Highlight(buy, o.Buy);
-                var sell = Ui.Button(o.Sell ? "Sell *" : "Sell", () => { w.SetCastleOrder(good, o.Buy, !o.Sell, o.Limit); _hud.MarkDirty(); });
+                var sell = Ui.Button(o.Sell ? "Selling ✓" : "Sell", () => { w.SetCastleOrder(good, o.Buy, !o.Sell, o.Limit); _hud.MarkDirty(); });
                 Ui.Highlight(sell, o.Sell);
                 row.Add(buy);
                 row.Add(sell);
