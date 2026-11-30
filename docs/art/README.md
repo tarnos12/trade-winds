@@ -24,3 +24,5 @@ brightness) → import, fix in-house (whole-pixel alignment) or send back with m
 `deliveries.md` → show the owner a before/after picture in the Hub's Questions tab. Owner picks go into
 `docs/design/owner-picks-<date>.json`. Read-only reference for how this works at scale:
 `G:\Mój dysk\AI files\Monster Catching` (never edit it).
+
+`node tools/art/reduce.cjs <in.png> <out.png> <w> <h>` shrinks a large AI delivery (flat blocks, one per art pixel) to exact pixels; a magenta or corner-colour background becomes transparent.

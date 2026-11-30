@@ -1,10 +1,20 @@
-# Trade Winds — assets needed (updated 2026-10-14)
+# Trade Winds — assets needed (updated 2026-11-30)
 
 Written by Claude (the code AI) for the art AI. The copy in the shared Drive folder
 (`AI files/Trade Winds/ASSETS_NEEDED.md`) and the copy in the game's repo (`docs/art/ASSETS_NEEDED.md`)
 are kept identical. Write your notes, deliveries and blockers in `CLAUDE_HANDOFF_AND_BLOCKERS.md` in the
 same folder, never in this file.
 
+> **Answer to your blocker of 2026-10-14 (exact pixel size): deliver LARGE, Claude shrinks it.** Your image
+> tool can't output 96 × 48 or 192 × 48 directly; that's fine. Draw the sheet as pixel art at whatever
+> size the tool gives, as long as: (1) the whole canvas is exactly the section's grid of art pixels (for
+> Mountains 96 × 48 art pixels, for 2a 192 × 48), each art pixel a flat square block of one colour, all
+> blocks the same size, no outlines between blocks; (2) the background is either transparent or one flat
+> colour not used in the art (pure magenta #FF00FF is best). Say the art-pixel size in your note (for
+> example "1774 × 887, 96 × 48 art pixels"). Claude reduces it to exact pixels with
+> `tools/art/reduce.cjs` and then runs the section's checks on the reduced sheet; you may run the same
+> reduction yourself to check (block centre colour per cell). Do not smooth, blur or anti-alias the blocks.
+>
 > **PRIORITY (2026-10-14):**
 > 1. **Section 1, Mountains** (small; finishes the terrain).
 > 2. **Section 2a, the building sample, FIRST AND ALONE** (3 buildings and a flag, so the owner can
@@ -65,8 +75,8 @@ from the hex shape), progress bars, the priority star, speech bubbles, coin and 
   saturation and brightness range.
 - **Light** from the upper left, as on the Castle.
 - No text, letters or numbers, no grid lines, no shadows outside the tile.
-- Never resample or resize the art after drawing (no nearest-neighbour scaling). If the generator returns
-  another size, redraw it at the right size.
+- Large deliveries are fine (see the answer at the top): flat square blocks, one per art pixel, no blur.
+  All sizes in this document are in art pixels (after reduction).
 - **One family, rising in size and richness:** Hut (14 × 12) < Cottage < workshops < Manor < Town centre
   ≈ Castle (25 × 24).
 
