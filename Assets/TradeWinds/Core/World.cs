@@ -440,6 +440,7 @@ namespace TradeWinds.Core
                 DeliveringNow = new double[n],
                 Buffer = new double[n],
                 BufferInbound = new double[n],
+                Supplied = new double[n],
             };
         }
 

@@ -221,10 +221,12 @@ namespace TradeWinds.Core
             {
                 town.ConsumesCache = new bool[n];
                 town.BasicCache = new bool[n];
+                town.ResidentCache = new bool[n];
                 town.ConstructionCache = new double[n];
             }
             Array.Clear(town.ConsumesCache, 0, n);
             Array.Clear(town.BasicCache, 0, n);
+            Array.Clear(town.ResidentCache, 0, n);
             Array.Clear(town.ConstructionCache, 0, n);
             var content = world.Content;
             foreach (var bld in town.Buildings)
@@ -232,8 +234,8 @@ namespace TradeWinds.Core
                 if (bld.IsHouse)
                 {
                     var needs = content.Tiers[(int)bld.Def.Tier];
-                    foreach (var x in needs.Basic) { town.ConsumesCache[x.Good] = true; town.BasicCache[x.Good] = true; }
-                    foreach (var x in needs.Luxury) town.ConsumesCache[x.Good] = true;
+                    foreach (var x in needs.Basic) { town.ConsumesCache[x.Good] = true; town.BasicCache[x.Good] = true; town.ResidentCache[x.Good] = true; }
+                    foreach (var x in needs.Luxury) { town.ConsumesCache[x.Good] = true; town.ResidentCache[x.Good] = true; }
                 }
                 else
                 {
@@ -387,13 +389,27 @@ namespace TradeWinds.Core
 
         static bool HasSeller(World world, Town buyer, int good)
         {
+            double cap = MaxPrice(world, buyer, good);
             foreach (var s in world.Towns)
-                if (s != buyer && Surplus(world, s, good) >= 1) return true;
-            return CastleSurplus(world, good) >= 1;
+                if (s != buyer && Surplus(world, s, good) >= 1 && SellPrice(s, good) <= cap + 1e-9) return true;
+            return CastleSurplus(world, good) >= 1 && CastleSellPrice(world, good) <= cap + 1e-9;
         }
 
         /// <summary>How many gold one tick of trip time is worth to this buyer, per unit (owner pick 2026-10-14f):
         /// more when it is running out of the Good, when it is rich, and when few of its Traders are free.</summary>
+        /// <summary>The most a Town pays per unit (owner, 2026-11-30): for a Good its residents use, no more than their
+        /// Tax pays back (TaxBreakEvenPriceMult × base) unless it is starving for it; anything else has no cap
+        /// (production inputs and building materials earn their keep through what the Town makes).</summary>
+        public static double MaxPrice(World world, Town buyer, int good)
+        {
+            var b = world.Content.Balance;
+            EnsureCache(world, buyer);
+            if (!buyer.ResidentCache[good]) return double.MaxValue;
+            double target = BuyTarget(world, buyer, good);
+            if (target > 0 && (buyer.Stock[good] + buyer.Inbound[good]) / target < b.StarvingFill) return double.MaxValue;
+            return b.TaxBreakEvenPriceMult * world.Content.Goods[good].BasePrice;
+        }
+
         public static double TimeValue(World world, Town buyer, int good)
         {
             var b = world.Content.Balance;
@@ -420,11 +436,12 @@ namespace TradeWinds.Core
             castle = false;
             route = default;
             double tv = TimeValue(world, buyer, good);
+            double cap = MaxPrice(world, buyer, good);
             Town best = null;
             double bestCost = double.MaxValue;
             foreach (var s in world.Towns)
             {
-                if (s == buyer || Surplus(world, s, good) < 1) continue;
+                if (s == buyer || Surplus(world, s, good) < 1 || SellPrice(s, good) > cap + 1e-9) continue;
                 var r = world.Pathing.Find(buyer.Center, s.Center);
                 if (!r.Found) continue;
                 double cost = SellPrice(s, good) + 2 * LegTicks(world, r) * tv;
@@ -437,7 +454,7 @@ namespace TradeWinds.Core
             }
             if (best != null) return best;
             // The Castle is the seller of last resort.
-            if (world.Castle != null && CastleSurplus(world, good) >= 1)
+            if (world.Castle != null && CastleSurplus(world, good) >= 1 && CastleSellPrice(world, good) <= cap + 1e-9)
             {
                 var r = world.Pathing.Find(buyer.Center, world.Castle.Center);
                 if (r.Found) { route = r; castle = true; }
@@ -502,7 +519,7 @@ namespace TradeWinds.Core
                 double gap = Shortfall(world, dest, g);
                 if (Consumes(world, dest, g)) gap += Math.Max(b.BuyFloor, dest.ConsumptionPerMin[g] * b.BuyCoverMin);
                 gap = Math.Min(gap, b.StockCap - dest.Stock[g] - dest.Inbound[g]);
-                if (gap <= bestGap || Surplus(world, home, g) < 1) continue;
+                if (gap <= bestGap || Surplus(world, home, g) < 1 || SellPrice(home, g) > MaxPrice(world, dest, g) + 1e-9) continue;
                 best = g;
                 bestGap = gap;
             }

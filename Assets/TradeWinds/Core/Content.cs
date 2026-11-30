@@ -110,6 +110,8 @@ namespace TradeWinds.Core
         public GoodAmount[] Basic = Array.Empty<GoodAmount>();
         public GoodAmount[] Luxury = Array.Empty<GoodAmount>();
         public double TaxPerPersonPerMin;
+        /// <summary>Extra Tax per person per game-minute for each Luxury supplied (same order as <see cref="Luxury"/>).</summary>
+        public double[] LuxuryBonusPerMin = Array.Empty<double>();
     }
 
     public enum ResearchBand
@@ -278,7 +280,13 @@ namespace TradeWinds.Core
         public double GrowthPerTick = 0.0095;
         public double DeclinePerTick = 0.05;
         public int DeclineDelayTicks = 3;
-        public double TaxBonusPerHappyPoint = 0.02;
+        /// <summary>A house pays Tax only while each Basic Need is at least this supplied over the last minute;
+        /// each Luxury supplied this well adds its bonus (owner, 2026-11-30).</summary>
+        public double TaxSuppliedShare = 0.8;
+        /// <summary>How fast a house's supply record follows what it gets (per tick; ~1 game-minute memory).</summary>
+        public double SupplySmoothing = 1.0 / 120;
+        /// <summary>A Town counts as starving for a Good below this share of its buy target (it then pays any price).</summary>
+        public double StarvingFill = 0.25;
         /// <summary>Each tier's Tax is set so supplying its Basic Needs breaks even when they are bought at this × base price.</summary>
         public double TaxBreakEvenPriceMult = 1.25;
         public double WorkSpeedBase = 0.5;

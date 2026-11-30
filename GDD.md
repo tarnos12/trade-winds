@@ -178,12 +178,13 @@ much is stocked):
 - **Population** per tier = capacity × min(1, happiness / 70): **70 happiness = full houses**. Growth
   fills the gap in about a minute; decline is gradual. Even an unhappy house keeps a small core crew.
 - **Work speed** = 0.5 + 0.7 × happiness/100 (0.5×–1.2×), so happy Towns produce more per input.
-- **Tax:** every resident pays into its Town's Purse each minute, scaled up to 1.6× by happiness above 70.
-  This is the only way new gold enters the Kingdom. Each tier's rate is set so that supplying its Basic
-  Needs breaks even when the Town buys them at **1.25× base price** (owner, 2026-10-14): profit below,
-  loss above. Today ≈ Peasant 12, Worker 20, Burgher 143, Aristocrat 284 per resident per minute.
-  *(Open, round 5: Tax only while every Basic Need is supplied, a bonus per Luxury, and whether
-  happiness still scales it.)*
+- **Tax** (owner, 2026-11-30): a house pays its residents' Tax into the Town's Purse **only while each of
+  its Basic Needs is at least 80% supplied over the last minute**, plus a bonus for each Luxury supplied
+  that well. Happiness doesn't change Tax; it only decides how many people move in or leave. Tax is the
+  only way new gold enters the Kingdom. Each tier's rate, and each Luxury's bonus, is set so that
+  supplying it breaks even when the Town buys it at **1.25× base price** (owner, 2026-10-14): profit
+  below, loss above. Today per resident per minute: Peasant 12 (+3.75 Fish, +5.25 Wool), Worker 20,
+  Burgher 143, Aristocrat 284 (Luxury bonuses likewise).
 - **Staffing priority:** producers of the tier's own Basic Need when the Town is short → ☆ priority
   buildings → the rest → blocked buildings (full or upgrading) last.
 
@@ -211,6 +212,10 @@ much is stocked):
   *(Port change: the web version's flat floor of 6 couldn't keep fast consumers supplied.)*
 - **Who sells:** a Town only sells real surplus — never while building or in grace, never a Good it
   structurally consumes, and always keeping its own floor.
+- **Price cap** (owner, 2026-11-30): a Town won't pay more than **1.25× base** for a Good its residents
+  use, unless it is starving for it (below a quarter of what it wants on hand); a seller nobody buys
+  from then gets cheaper on its own. Production inputs and building materials have no cap, since the
+  Town earns from what its workers make with them.
 - **Which seller** (owner, 2026-10-14): the one with the lowest *price + round-trip time × time value*.
   Time is worth more when the buyer is running out of the Good (up to 4×), when it is rich (up to
   1.5×) and when its Traders are busy (up to 3×). So a well-stocked Town drives far for a cheap seller,
@@ -248,8 +253,7 @@ much is stocked):
   buildings, roads, bridges and research (Royal Traders buy its Goods). A Town's **Purse** pays for
   buying Goods, upgrading its buildings and its own level-ups.
 - **No purse limit** (owner, 2026-10-14): rich Towns may hold 100k+, but balance should make that take
-  long. *(Balance finding 2026-11-30, asked in round 6: with buyers paying whatever is asked, prices
-  sit near 2× and importing Towns lose money while exporters pass 100k at about 2h20.)*
+  long. *(Balance status 2026-11-30: see docs/guides/balance.md.)*
 - **Tariff is the Crown's main income** (decided 2026-10-04). Balance so a trading Kingdom funds its
   expansion through Tariff; Give/Take is an occasional tool, not the money engine. Tax stays in each
   Town's purse to fund its imports, upgrades and level-ups.
@@ -341,8 +345,8 @@ there, Victory was the Aristocrats Home alone and Missions were separate.)*
   Event Log with causes and jump-to-Town, toasts, rich tooltips.
 - **Controls** (owner, 2026-10-14): right-drag / middle-drag / WASD pan, wheel zoom to cursor, Space
   pause, **F1 / F2 / F3** speed, **1–6** build tabs then **1–8** a building, **R** research, **T** Castle,
-  Esc close; no mute key (Sound button). One-shot placement (Shift keeps the tool). *(Open, round 5:
-  right-click to cancel the tool vs right-drag panning.)*
+  Esc close; no mute key (Sound button). One-shot placement (Shift keeps the tool). A right-click
+  without moving the mouse cancels the tool; holding and dragging pans (owner, 2026-11-30).
 - **Juice & audio:** sale coin bursts and Tariff popups, chimney smoke on working buildings, Trader
   dust, build-complete bursts; soft procedural sounds and an ambient bed; Town speech bubbles. (All
   three come back: owner, 2026-10-12.)

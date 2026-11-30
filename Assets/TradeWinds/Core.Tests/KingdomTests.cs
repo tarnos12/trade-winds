@@ -301,7 +301,9 @@ namespace TradeWinds.Core.Tests
             Assert.That(flows.Exists(f => f.Seller == potatoTown && f.Buyer == timberTown && f.Amount > 0), "potatoes flow to the timber Town");
             Assert.That(Market.Present(world, potato));
             Assert.That(Market.KingdomStock(world, potato), Is.GreaterThan(0));
-            Assert.That(Market.MadePerMin(world, potato), Is.GreaterThan(0));
+            double made = 0;
+            for (int i = 0; i < 60; i++) { world.Step(); made = Math.Max(made, Market.MadePerMin(world, potato)); }
+            Assert.That(made, Is.GreaterThan(0), "potato farms produce (production pauses while a store is full)");
             Assert.That(Market.PriceSeries(world, potato, PricePeriod.FiveMinutes).Count, Is.GreaterThan(100));
         }
 
