@@ -306,10 +306,8 @@ namespace TradeWinds.Core
             Hex? best = null;
             int bestScore = 0, bestDist = int.MaxValue;
             int r = b.ScoutSearchRadius;
-            for (int dq = -r; dq <= r; dq++)
-            for (int dr = Math.Max(-r, -dq - r); dr <= Math.Min(r, -dq + r); dr++)
+            foreach (var h in Hex.Within(s.Flag, r))
             {
-                var h = new Hex(s.Flag.Q + dq, s.Flag.R + dr);
                 if (!world.Board.Contains(h) || !world.IsRevealed(h) || !world.Board.IsPassable(h)) continue;
                 int score = FogAround(world, h, b.ScoutRevealRadius);
                 if (score == 0) continue;
@@ -327,10 +325,8 @@ namespace TradeWinds.Core
         static int FogAround(World world, Hex c, int radius)
         {
             int n = 0;
-            for (int dq = -radius; dq <= radius; dq++)
-            for (int dr = Math.Max(-radius, -dq - radius); dr <= Math.Min(radius, -dq + radius); dr++)
+            foreach (var h in Hex.Within(c, radius))
             {
-                var h = new Hex(c.Q + dq, c.R + dr);
                 if (world.Board.Contains(h) && !world.IsRevealed(h)) n++;
             }
             return n;

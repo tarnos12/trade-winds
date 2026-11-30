@@ -271,11 +271,17 @@ namespace TradeWinds.Core
         public static double Shortfall(World world, Town town, int good) =>
             BuyTarget(world, town, good) - town.Stock[good] - town.Inbound[good];
 
+        /// <summary>A Town sells only once it is finished and its sell grace period has passed.</summary>
+        static bool CanSell(World world, Town town)
+        {
+            var b = world.Content.Balance;
+            return town.Built && world.Tick - town.BuiltTick >= b.Ticks(b.TownSellGraceSec);
+        }
+
         /// <summary>What a Town is willing to sell: Stock above its own buy target.</summary>
         public static double Surplus(World world, Town town, int good)
         {
-            var b = world.Content.Balance;
-            if (!town.Built || world.Tick - town.BuiltTick < b.Ticks(b.TownSellGraceSec)) return 0;
+            if (!CanSell(world, town)) return 0;
             return town.Stock[good] - BuyTarget(world, town, good);
         }
 
@@ -283,8 +289,8 @@ namespace TradeWinds.Core
         /// Luxuries — only Basic Needs and construction materials are held back.</summary>
         public static double CrownSurplus(World world, Town town, int good)
         {
+            if (!CanSell(world, town)) return 0;
             var b = world.Content.Balance;
-            if (!town.Built || world.Tick - town.BuiltTick < b.Ticks(b.TownSellGraceSec)) return 0;
             double hold = ConstructionOutstanding(world, town, good);
             if (TownUsesAsBasic(world, town, good)) hold += Math.Max(b.BuyFloor, town.ConsumptionPerMin[good] * b.BuyCoverMin);
             return town.Stock[good] - hold;
