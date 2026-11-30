@@ -189,16 +189,13 @@ namespace TradeWinds.Core
         // Crown
         public double StartTreasury = 10000;
         public double RoadCostPerHex = 5;
+        /// <summary>The Crown's share of each sale between Towns, paid by the selling Town out of the price.</summary>
         public double TariffRate = 0.30;
-        /// <summary>true: the Tariff comes out of the seller's price (moves Town gold to the Crown); false: minted on top.</summary>
-        public bool TariffFromSeller = false;
         /// <summary>Scales every tier's Tax (1 = the content's numbers).</summary>
         public double TaxScale = 1;
         /// <summary>Gold per game-minute each working building costs its Town, by staffing tier. Paid only from what the
         /// purse holds: a poor Town pays what it can and nothing else happens.</summary>
         public double[] UpkeepPerMinByTier = { 0, 0, 0, 0 };
-        /// <summary>Most gold a Town's purse holds, by Town level; above it the residents spend the rest (0 = no limit).</summary>
-        public double[] PurseCapByLevel = { 3000, 6000, 12000, 20000 };
         public double CrownTransfer = 1000;
         public double CrownCooldownSec = 120;
         public double GiveHappiness = 10;
@@ -258,6 +255,8 @@ namespace TradeWinds.Core
         public double DeclinePerTick = 0.05;
         public int DeclineDelayTicks = 3;
         public double TaxBonusPerHappyPoint = 0.02;
+        /// <summary>Each tier's Tax is set so supplying its Basic Needs breaks even when they are bought at this × base price.</summary>
+        public double TaxBreakEvenPriceMult = 1.25;
         public double WorkSpeedBase = 0.5;
         public double WorkSpeedPerHappy = 0.7;
         /// <summary>Game-seconds of a house's own use that Porters try to keep in its buffer.</summary>
@@ -273,11 +272,19 @@ namespace TradeWinds.Core
         public double PorterSecPerHex = 1;
 
         // Prices
-        public double PriceCoverMin = 2;
-        public double PriceMinConsumptionPerMin = 0.5;
-        public double PriceCeiling = 1.9;
-        public double PriceFloor = 0.4;
-        public double PriceEase = 0.10;
+        // Prices (owner, 2026-10-14): asking price = base price × Sales pressure, between these multipliers.
+        public double PriceMinMult = 0.25;
+        public double PriceMaxMult = 5;
+        /// <summary>Minutes of steady selling to climb 1→2×, 2→3×, 3→4×; above that it slows toward the ceiling.</summary>
+        public double[] PriceRiseMinutes = { 5, 25, 90 };
+        /// <summary>Minutes unsold (while offered) to fall to 0.5×, then from 0.5× to the floor.</summary>
+        public double[] PriceFallMinutes = { 5, 55 };
+        /// <summary>A Good counts as "selling" for this long after a sale.</summary>
+        public double SalesActiveSec = 30;
+        /// <summary>Price history: one Kingdom-average sample every this many seconds (last 30 minutes kept).</summary>
+        public double PriceSampleSec = 2;
+        /// <summary>Resource Flow remembers sales this long.</summary>
+        public double FlowMemorySec = 300;
 
         // Traders
         public double TraderCapacity = 10;
@@ -293,13 +300,25 @@ namespace TradeWinds.Core
         /// <summary>Back-haul: a Trader carries its home's surplus to the seller on the way out (otherwise it rides empty).</summary>
         public bool BackHaul = true;
 
-        // Sales pressure: each sale nudges the seller's price for that Good up; unsold Goods slowly get cheaper.
-        public double SalesPressureUp = 0.05;
-        public double SalesPressureDown = 0.015;
-        public double SalesPressureMin = 0.75;
-        public double SalesPressureMax = 1.35;
-        /// <summary>Seconds a Good must go unsold before its sales pressure starts to fall.</summary>
-        public double SalesPressureGraceSec = 20;
+
+        // Choosing a seller: cost per unit = price + round-trip ticks × time value (owner pick 2026-10-14f).
+        /// <summary>Gold one tick of trip time is worth per unit, as a share of the Good's base price.</summary>
+        public double TimeValuePerTick = 0.025;
+        /// <summary>Time value × (1 + this) when the Town has none of the Good left (scales with how empty it is).</summary>
+        public double UrgencyWeight = 3;
+        /// <summary>Time value × (1 + this) for a Town holding <see cref="RichPurse"/> gold or more.</summary>
+        public double WealthWeight = 0.5;
+        public double RichPurse = 5000;
+        /// <summary>Time value × (1 + this) when all the Town's Traders are busy.</summary>
+        public double BusyWeight = 2;
+
+        // Bridges (owner pick 2026-10-14f)
+        public double BridgeCostPerHex = 25;
+        public int MaxBridgeLength = 3;
+
+        // Alerts
+        public double AlertSatisfaction = 0.5;
+        public double AlertUnhappy = 30;
         public double LoadItemsPerSec = 2.5;
 
         public int Ticks(double seconds) => (int)Math.Round(seconds * TicksPerSecond);

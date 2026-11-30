@@ -25,15 +25,15 @@ namespace TradeWinds.Core
             ResolvePorters(world, town);
             FinishConstruction(world, town);
             Array.Clear(town.ConsumptionPerMin, 0, town.ConsumptionPerMin.Length);
+            Array.Clear(town.ProductionPerMin, 0, town.ProductionPerMin.Length);
             Staff(world, town);
             Produce(world, town);
             ConsumeAndSatisfy(world, town);
             UpdatePopulation(world, town);
             CollectTax(world, town);
             PayUpkeep(world, town);
-            CapPurse(world, town);
             AssignPorters(world, town);
-            UpdatePrices(world, town);
+            SmoothRates(world, town);
         }
 
         // ------------------------------------------------------------------ construction & upgrades
@@ -162,6 +162,7 @@ namespace TradeWinds.Core
                         bld.Buffer[input.Good] -= used;
                     }
                     bld.Pending += units;
+                    town.ProductionPerMin[bld.Def.OutputGood] += units * 60 * b.TicksPerSecond;
                 }
 
                 foreach (var input in bld.Def.InputsPerOutput)
@@ -345,22 +346,8 @@ namespace TradeWinds.Core
                 double tax = pop * b.PerTick(content.Tiers[tier].TaxPerPersonPerMin) * mult * b.TaxScale;
                 town.Gold += tax;
                 town.TaxEarned += tax;
+                town.TaxPerMinNow += tax;
             }
-        }
-
-        public static double PurseCap(World world, Town town)
-        {
-            var caps = world.Content.Balance.PurseCapByLevel;
-            return caps[System.Math.Min(town.Level, caps.Length) - 1];
-        }
-
-        /// <summary>A full purse overflows: the residents spend whatever is above the Town's limit.</summary>
-        internal static void CapPurse(World world, Town town)
-        {
-            double cap = PurseCap(world, town);
-            if (cap <= 0 || town.Gold <= cap) return;
-            town.PurseOverflow += town.Gold - cap;
-            town.Gold = cap;
         }
 
         /// <summary>Workplaces cost their Town gold to run; a purse never goes below zero.</summary>
@@ -584,26 +571,16 @@ namespace TradeWinds.Core
             return true;
         }
 
-        // ------------------------------------------------------------------ prices
 
-        /// <summary>Target price from minutes of cover: empty shelf ≈ 1.9× base, ~2 min ≈ 1×, surplus → 0.4×.</summary>
-        public static double TargetPrice(Balance b, double basePrice, double stock, double consumptionPerMin)
+        /// <summary>Smooth this tick's Tax and Tariff into per-minute figures (about a minute's memory).</summary>
+        static void SmoothRates(World world, Town town)
         {
-            if (stock <= 1e-9 && consumptionPerMin <= 1e-9) return basePrice;
-            double ratio = stock / (Math.Max(b.PriceMinConsumptionPerMin, consumptionPerMin) * b.PriceCoverMin);
-            double mult = Math.Min(b.PriceCeiling, Math.Max(b.PriceFloor, b.PriceCeiling - ratio));
-            return basePrice * mult;
-        }
-
-        static void UpdatePrices(World world, Town town)
-        {
-            var content = world.Content;
-            var b = content.Balance;
-            for (int g = 0; g < content.GoodCount; g++)
-            {
-                double target = TargetPrice(b, content.Goods[g].BasePrice, town.Stock[g], town.ConsumptionPerMin[g]);
-                town.Price[g] += (target - town.Price[g]) * b.PriceEase;
-            }
+            var b = world.Content.Balance;
+            double perMin = 60 * b.TicksPerSecond, k = 1 / perMin;
+            town.TaxPerMin += (town.TaxPerMinNow * perMin - town.TaxPerMin) * k;
+            town.TariffPerMin += (town.TariffPerMinNow * perMin - town.TariffPerMin) * k;
+            town.TaxPerMinNow = 0;
+            town.TariffPerMinNow = 0;
         }
     }
 }

@@ -31,7 +31,7 @@ namespace TradeWinds.Core
     {
         public int state; public int sellerId; public int good; public double amount; public int legTicks;
         public long phaseEndTick; public bool onRoad; public List<HexDto> path = new List<HexDto>();
-        public bool carrying; public int carryGood; public double carryAmount;
+        public bool carrying; public int carryGood; public double carryAmount, carryPrice, gold; public bool fromCastle;
     }
 
     [Serializable]
@@ -41,7 +41,7 @@ namespace TradeWinds.Core
         public bool built; public long builtTick; public double gold;
         public double[] stock, price, inbound, population, happiness, satisfaction; public int[] ticksOverTarget;
         public double[] salesAdj; public long[] lastSoldTick;
-        public double upkeepPaid, purseOverflow, goldSpentByCrown;
+        public double upkeepPaid, goldSpentByCrown, taxPerMin, tariffPerMin;
         public double crownModifier; public long crownModifierUntil, lastCrownTick; public double goldTaken;
         public double taxEarned, salesIncome, purchaseSpend, tariffGenerated, goodsSold, goodsBought;
         public List<BuildingDto> buildings = new List<BuildingDto>();
@@ -93,6 +93,9 @@ namespace TradeWinds.Core
         public int townsFounded, upgrades, researchCount;
         public double[] goodsTraded;
         public double peakPopulation;
+        /// <summary>Price history, all Goods back to back (each Good has the same number of samples).</summary>
+        public double[] priceFine, priceCoarse;
+        public int priceFineCount, priceCoarseCount;
         public List<TownDto> towns = new List<TownDto>();
         public int nextTownId, nextBuildingId;
         public List<string> events = new List<string>();
@@ -105,6 +108,20 @@ namespace TradeWinds.Core
         static HexDto H(Hex h) => new HexDto { q = h.Q, r = h.R };
         static Hex H(HexDto d) => new Hex(d.q, d.r);
         static double[] Copy(double[] a) => (double[])a.Clone();
+
+        static double[] Flatten(List<double>[] lists)
+        {
+            var all = new List<double>();
+            foreach (var l in lists) all.AddRange(l);
+            return all.ToArray();
+        }
+
+        static void Unflatten(double[] flat, int perGood, List<double>[] into)
+        {
+            if (flat == null || perGood <= 0) return;
+            for (int g = 0; g < into.Length && (g + 1) * perGood <= flat.Length; g++)
+                for (int i = 0; i < perGood; i++) into[g].Add(flat[g * perGood + i]);
+        }
 
         /// <summary>Copy what fits: content may have gained or lost Goods since the save was written.</summary>
         static void CopyIn<T>(T[] from, T[] to)
@@ -141,6 +158,8 @@ namespace TradeWinds.Core
                 researchCount = w.Stats.ResearchDone,
                 goodsTraded = Copy(w.Stats.GoodsTraded),
                 peakPopulation = w.Stats.PeakPopulation,
+                priceFineCount = w.Prices.Fine[0].Count, priceFine = Flatten(w.Prices.Fine),
+                priceCoarseCount = w.Prices.Coarse[0].Count, priceCoarse = Flatten(w.Prices.Coarse),
                 nextTownId = w.NextTownId,
                 nextBuildingId = w.NextBuildingId,
                 events = new List<string>(w.Events),
@@ -193,7 +212,7 @@ namespace TradeWinds.Core
                 built = t.Built, builtTick = t.BuiltTick, gold = t.Gold,
                 stock = Copy(t.Stock), price = Copy(t.Price), inbound = Copy(t.Inbound),
                 salesAdj = Copy(t.SalesAdj), lastSoldTick = (long[])t.LastSoldTick.Clone(),
-                upkeepPaid = t.UpkeepPaid, purseOverflow = t.PurseOverflow, goldSpentByCrown = t.GoldSpentByCrown,
+                upkeepPaid = t.UpkeepPaid, goldSpentByCrown = t.GoldSpentByCrown, taxPerMin = t.TaxPerMin, tariffPerMin = t.TariffPerMin,
                 population = Copy(t.Population), happiness = Copy(t.Happiness), ticksOverTarget = (int[])t.TicksOverTarget.Clone(),
                 satisfaction = new double[4 * n],
                 crownModifier = t.CrownModifier, crownModifierUntil = t.CrownModifierUntil, lastCrownTick = t.LastCrownTick,
@@ -227,7 +246,7 @@ namespace TradeWinds.Core
             {
                 state = (int)t.State, sellerId = t.Seller?.Id ?? 0, good = t.Good, amount = t.Amount,
                 legTicks = t.LegTicks, phaseEndTick = t.PhaseEndTick, onRoad = t.OnRoad,
-                carrying = t.CarryGood >= 0, carryGood = t.CarryGood, carryAmount = t.CarryAmount,
+                carrying = t.CarryGood >= 0, carryGood = t.CarryGood, carryAmount = t.CarryAmount, carryPrice = t.CarryPrice, gold = t.Gold, fromCastle = t.FromCastle,
             };
             foreach (var h in t.Path) d.path.Add(H(h));
             return d;
@@ -267,6 +286,8 @@ namespace TradeWinds.Core
             w.Stats.ResearchDone = d.researchCount;
             if (d.goodsTraded != null) Array.Copy(d.goodsTraded, w.Stats.GoodsTraded, Math.Min(d.goodsTraded.Length, w.Stats.GoodsTraded.Length));
             w.Stats.PeakPopulation = d.peakPopulation;
+            Unflatten(d.priceFine, d.priceFineCount, w.Prices.Fine);
+            Unflatten(d.priceCoarse, d.priceCoarseCount, w.Prices.Coarse);
             w.NextTownId = d.nextTownId;
             w.NextBuildingId = d.nextBuildingId;
             w.Events.AddRange(d.events);
@@ -344,7 +365,8 @@ namespace TradeWinds.Core
             CopyIn(d.salesAdj, t.SalesAdj);
             CopyIn(d.lastSoldTick, t.LastSoldTick);
             t.UpkeepPaid = d.upkeepPaid;
-            t.PurseOverflow = d.purseOverflow;
+            t.TaxPerMin = d.taxPerMin;
+            t.TariffPerMin = d.tariffPerMin;
             t.GoldSpentByCrown = d.goldSpentByCrown;
             Array.Copy(d.population, t.Population, 4);
             Array.Copy(d.happiness, t.Happiness, 4);
@@ -395,7 +417,7 @@ namespace TradeWinds.Core
             {
                 Home = home, State = (TraderState)d.state, Seller = seller, Good = d.good, Amount = d.amount,
                 LegTicks = d.legTicks, PhaseEndTick = d.phaseEndTick, OnRoad = d.onRoad,
-                CarryGood = d.carrying ? d.carryGood : -1, CarryAmount = d.carrying ? d.carryAmount : 0,
+                CarryGood = d.carrying ? d.carryGood : -1, CarryAmount = d.carrying ? d.carryAmount : 0, CarryPrice = d.carryPrice, Gold = d.gold, FromCastle = d.fromCastle,
             };
             var path = new List<Hex>();
             foreach (var h in d.path) path.Add(H(h));

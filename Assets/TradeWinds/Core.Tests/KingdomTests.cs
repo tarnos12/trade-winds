@@ -253,19 +253,70 @@ namespace TradeWinds.Core.Tests
         }
 
         [Test]
-        public void TownPurses_StopAtTheirLevelLimit()
+        public void TownPurses_HaveNoLimit()
         {
             var w = NewKingdom(out _);
             Assert.That(w.FoundTown(Scenarios.At(14, 8), out var town).Ok);
             w.Run(Minute);
             town.Gold = 50000;
             w.Run(1);
-            Assert.That(town.Gold, Is.EqualTo(3000).Within(1e-6), "level 1 purse limit");
-            Assert.That(town.PurseOverflow, Is.GreaterThan(40000));
-            Assert.That(w.LevelUp(town).Ok);
-            town.Gold = 50000;
-            w.Run(1);
-            Assert.That(town.Gold, Is.EqualTo(6000).Within(1e-6), "level 2 purse limit");
+            Assert.That(town.Gold, Is.GreaterThanOrEqualTo(50000 - 1e-6), "owner, 2026-10-14: no purse limit");
+        }
+
+        [Test]
+        public void Bridges_CrossUpToThreeWaterHexes()
+        {
+            var board = new Board(20, 8);
+            for (int c = 6; c <= 10; c++) for (int r = 0; r < 8; r++) board[Scenarios.At(c, r)] = Terrain.Water;
+            var w = new World(GameContent.Create(), board, 4, Scenarios.At(2, 4));
+            w.RevealAround(Scenarios.At(2, 4), 30);
+            var from = Scenarios.At(4, 4);
+            var to = Scenarios.At(12, 4);
+            Assert.That(w.Pathing.Find(from, to).Found, Is.False, "a sea of 5 hexes blocks the way");
+
+            Assert.That(w.CanBuildBridge(Scenarios.At(8, 4)).Ok, Is.False, "must start from land");
+            Assert.That(w.BuildBridge(Scenarios.At(6, 4)).Ok);
+            Assert.That(w.BuildBridge(Scenarios.At(7, 4)).Ok);
+            Assert.That(w.BuildBridge(Scenarios.At(8, 4)).Ok);
+            Assert.That(w.CanBuildBridge(Scenarios.At(9, 4)).Reason, Does.Contain("at most 3"));
+            Assert.That(w.BuildRoad(Scenarios.At(7, 3)).Ok, Is.False, "roads don't go on water");
+
+            // A narrow strait of 3 is crossable.
+            var board2 = new Board(20, 8);
+            for (int c = 7; c <= 9; c++) for (int r = 0; r < 8; r++) board2[Scenarios.At(c, r)] = Terrain.Water;
+            var w2 = new World(GameContent.Create(), board2, 4, Scenarios.At(2, 4));
+            w2.RevealAround(Scenarios.At(2, 4), 30);
+            Assert.That(w2.Pathing.Find(from, to).Found, Is.False);
+            foreach (var c in new[] { 7, 8, 9 }) Assert.That(w2.BuildBridge(Scenarios.At(c, 4)).Ok, $"bridge at {c}");
+            Assert.That(w2.Pathing.Find(from, to).Found, "the bridge connects the shores");
+        }
+
+        [Test]
+        public void ResourceFlow_ShowsRecentSalesAndWantingTowns()
+        {
+            var world = Scenarios.TwoSpecialisedTowns(11, out var potatoTown, out var timberTown);
+            int potato = world.Content.GoodIndex("potato");
+            world.Run(20 * Minute);
+            var flows = Market.Flows(world, potato);
+            Assert.That(flows.Exists(f => f.Seller == potatoTown && f.Buyer == timberTown && f.Amount > 0), "potatoes flow to the timber Town");
+            Assert.That(Market.Present(world, potato));
+            Assert.That(Market.KingdomStock(world, potato), Is.GreaterThan(0));
+            Assert.That(Market.MadePerMin(world, potato), Is.GreaterThan(0));
+            Assert.That(Market.PriceSeries(world, potato, PricePeriod.FiveMinutes).Count, Is.GreaterThan(100));
+        }
+
+        [Test]
+        public void Alerts_PointAtTheBuildingThatNeedsHelp()
+        {
+            var w = NewKingdom(out _);
+            Assert.That(w.FoundTown(Scenarios.At(12, 8), out var town).Ok);
+            w.Run(Minute);
+            Assert.That(w.PlaceBuilding(w.Content.Building("potato_farm"), town.Center.Neighbor(0), out var farm).Ok);
+            w.Run(Minute);
+            var alerts = Alerts.For(w);
+            Assert.That(alerts.Exists(a => a.Kind == AlertKind.IdleWorkplace && a.Building == farm), "a farm without Peasants is idle");
+            town.Gold = 0;
+            Assert.That(Alerts.For(w).Exists(a => a.Kind == AlertKind.EmptyPurse && a.Town == town && a.Building == null));
         }
 
         [Test]
@@ -355,7 +406,7 @@ namespace TradeWinds.Core.Tests
                 foreach (var x in t.Price) s.Append(',').Append(x.ToString("R"));
                 foreach (var x in t.Inbound) s.Append(',').Append(x.ToString("R"));
                 foreach (var x in t.SalesAdj) s.Append(',').Append(x.ToString("R"));
-                s.Append(',').Append(t.UpkeepPaid.ToString("R")).Append(',').Append(t.PurseOverflow.ToString("R"));
+                s.Append(',').Append(t.UpkeepPaid.ToString("R")).Append(',').Append(t.TaxPerMin.ToString("R"));
                 foreach (var tr in t.Traders) s.Append(',').Append(tr.State).Append(tr.Good).Append(tr.CarryGood).Append(tr.PhaseEndTick);
                 foreach (var b in t.Buildings) s.Append(',').Append(b.Built).Append(b.OutputStore.ToString("R"));
             }

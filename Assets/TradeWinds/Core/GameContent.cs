@@ -168,27 +168,37 @@ namespace TradeWinds.Core
             {
                 new TierNeeds
                 {
-                    Tier = Tier.Peasant, TaxPerPersonPerMin = 12,
+                    Tier = Tier.Peasant,
                     Basic = L(A("potato", 1.3), A("wood", 0.9)), Luxury = L(A("fish", lux), A("wool", lux)),
                 },
                 new TierNeeds
                 {
-                    Tier = Tier.Worker, TaxPerPersonPerMin = 18,
+                    Tier = Tier.Worker,
                     Basic = L(A("fish", basic), A("coal", basic)), Luxury = L(A("clothes", lux), A("bread", lux), A("mead", lux)),
                 },
                 new TierNeeds
                 {
-                    Tier = Tier.Burgher, TaxPerPersonPerMin = 26.4,
+                    Tier = Tier.Burgher,
                     Basic = L(A("lamp", basic), A("bread", basic), A("mead", basic), A("clothes", basic)),
                     Luxury = L(A("chairs", lux), A("pottery", lux), A("gold_ring", lux)),
                 },
                 new TierNeeds
                 {
-                    Tier = Tier.Aristocrat, TaxPerPersonPerMin = 48,
+                    Tier = Tier.Aristocrat,
                     Basic = L(A("lamp", basic), A("mead", basic), A("iron_armor", basic), A("chairs", basic), A("pottery", basic)),
                     Luxury = L(A("brandy", lux), A("luxury_clothes", lux), A("gold_ring", lux)),
                 },
             };
+
+            // Tax (owner pick 2026-10-14f): at 70% happiness a resident's Tax pays back its Basic Needs bought at
+            // TaxBreakEvenPriceMult × base price, so supplying residents breaks even there (profit below, loss above).
+            double breakEven = (balance ?? new Balance()).TaxBreakEvenPriceMult;
+            foreach (var t in tiers)
+            {
+                double cost = 0;
+                foreach (var n in t.Basic) cost += n.Amount * goods[n.Good].BasePrice;
+                t.TaxPerPersonPerMin = breakEven * cost;
+            }
 
             // ---- Research
             var research = new List<ResearchNode>();
