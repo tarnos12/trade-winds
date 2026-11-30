@@ -186,7 +186,6 @@ namespace TradeWinds.Core
         public long CrownModifierUntil;
         public long LastCrownTick = long.MinValue / 2;
         public double GoldTaken;
-        public double GoldSpentByCrown;
 
         // Per-tick trade caches (not saved)
         internal long CacheTick = -1;
