@@ -186,7 +186,7 @@ namespace TradeWinds.Core
 
         /// <summary>Growth per tick in log space: each step (1→2→3→4) takes its minutes from
         /// <see cref="Balance.PriceRiseMinutes"/>; above the last step it slows toward the ceiling.</summary>
-        internal static double RisePerTick(Balance b, double m)
+        public static double RisePerTick(Balance b, double m)
         {
             double perMin;
             var mins = b.PriceRiseMinutes;
@@ -203,7 +203,7 @@ namespace TradeWinds.Core
         }
 
         /// <summary>Fall per tick in log space: down to 0.5× at the first rate, then on to the floor slowly.</summary>
-        internal static double FallPerTick(Balance b, double m)
+        public static double FallPerTick(Balance b, double m)
         {
             var mins = b.PriceFallMinutes;
             double perMin = m > 0.5 ? Math.Log(2) / mins[0] : Math.Log(0.5 / b.PriceMinMult) / mins[1];
