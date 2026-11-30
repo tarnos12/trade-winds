@@ -38,7 +38,7 @@ namespace TradeWinds.Core.Tests
         public void Castle_StartsWithStock_AndFogHidesTheFarBoard()
         {
             var w = NewKingdom(out var castle, fog: true);
-            Assert.That(w.Castle.Stock[G(w, "wood")], Is.EqualTo(40));
+            Assert.That(w.Castle.Stock[G(w, "wood")], Is.EqualTo(80));
             Assert.That(w.Castle.Stock[G(w, "stone")], Is.EqualTo(40));
             Assert.That(w.IsRevealed(castle));
             Assert.That(w.IsRevealed(Scenarios.At(1, 1)), Is.False);
@@ -57,6 +57,8 @@ namespace TradeWinds.Core.Tests
         public void Research_IsPausedWithoutAResearchCenter_ThenDrainsCastleStock()
         {
             var w = NewKingdom(out var castle);
+            // Fishery costs 45 wood + 30 potato; the Castle starts with 80 wood and 10 potato, so top up the potato.
+            w.Castle.Stock[G(w, "potato")] = 30;
             Assert.That(ResearchSim.Start(w, "r_fishery").Ok);
             w.Run(Minute);
             Assert.That(w.ResearchDone.Contains("r_fishery"), Is.False, "no Research Center yet");
@@ -67,7 +69,7 @@ namespace TradeWinds.Core.Tests
 
             Assert.That(w.ResearchDone.Contains("r_fishery"));
             Assert.That(w.IsUnlocked(w.Content.Building("fishery")));
-            Assert.That(w.Castle.Stock[G(w, "wood")], Is.EqualTo(40 - 10 - 15).Within(1e-6));
+            Assert.That(w.Castle.Stock[G(w, "wood")], Is.EqualTo(80 - 10 - 45).Within(1e-6));
             Assert.That(w.Castle.Stock[G(w, "potato")], Is.EqualTo(0).Within(1e-6));
         }
 
@@ -175,6 +177,7 @@ namespace TradeWinds.Core.Tests
             Assert.That(w.CanUpgrade(hut).Reason, Does.Contain("Research"));
 
             w.ResearchDone.Add("r_hut2");
+            town.Gold += w.Content.Building("hut").UpgradeTo(2).GoldCost; // a Hut upgrade costs more than a new Town holds
             town.Stock[G(w, "planks")] = 20;
             Assert.That(w.StartUpgrade(hut).Ok);
             w.Run(Minute);
@@ -378,6 +381,7 @@ namespace TradeWinds.Core.Tests
             Assert.That(w.PlaceBuilding(w.Content.Building("hut"), town.Center.Neighbor(0), out var hut).Ok);
             w.Run(Minute);
             w.ResearchDone.Add("r_hut2");
+            town.Gold += w.Content.Building("hut").UpgradeTo(2).GoldCost; // a Hut upgrade costs more than a new Town holds
             int planks = G(w, "planks");
             town.Stock[planks] = 20;
             Assert.That(w.StartUpgrade(hut).Ok);

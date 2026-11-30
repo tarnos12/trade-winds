@@ -215,7 +215,7 @@ namespace TradeWinds.Core
         public double TakeMinResidents = 2;
 
         // Castle
-        public double CastleStartWood = 40;
+        public double CastleStartWood = 80;
         public double CastleStartStone = 40;
         public double CastleStartPotato = 10;
         public int RoyalTraders = 10;
@@ -320,7 +320,7 @@ namespace TradeWinds.Core
         /// <summary>Minutes unsold (while offered) to fall to 0.5×, then from 0.5× to the floor.</summary>
         public double[] PriceFallMinutes = { 5, 55 };
         /// <summary>A Good counts as "selling" for this long after a sale.</summary>
-        public double SalesActiveSec = 30;
+        public double SalesActiveSec = 15;
         /// <summary>Price history: one Kingdom-average sample every this many seconds (last 30 minutes kept).</summary>
         public double PriceSampleSec = 2;
         /// <summary>Resource Flow remembers sales this long.</summary>
