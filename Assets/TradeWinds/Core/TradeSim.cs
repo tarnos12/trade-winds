@@ -329,6 +329,9 @@ namespace TradeWinds.Core
 
         // ------------------------------------------------------------------ town dispatch
 
+        /// <summary>Reused every call (the sim is single-threaded) so dispatch allocates nothing.</summary>
+        static readonly List<(int good, double gap)> _candidates = new List<(int good, double gap)>();
+
         static void TryDispatch(World world, Town buyer)
         {
             var content = world.Content;
@@ -344,7 +347,8 @@ namespace TradeWinds.Core
                     if (t.State == TraderState.Idle) { free = t; break; }
                 if (free == null) return;
 
-                var candidates = new List<(int good, double gap)>();
+                var candidates = _candidates;
+                candidates.Clear();
                 for (int g = 0; g < content.GoodCount; g++)
                 {
                     if (LayerOf(world, buyer, g) != layer) continue;

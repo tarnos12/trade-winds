@@ -89,11 +89,15 @@ namespace TradeWinds.Core
 
         static bool CanWork(Building bld) => bld.Built && bld.IsWorkplace && !bld.IsUpgrading;
 
+        /// <summary>Scratch copy of a Town's unemployed people per tier, reused every call.</summary>
+        static readonly double[] _freeWorkers = new double[4];
+
         static void Staff(World world, Town town)
         {
             var content = world.Content;
             var b = content.Balance;
-            var free = (double[])town.Population.Clone();
+            var free = _freeWorkers;
+            Array.Copy(town.Population, free, free.Length);
             foreach (var bld in town.Buildings) bld.Workers = 0;
 
             // Pass 1: producers of a Basic Need the Town is short of (under ShortCoverMin of use) feed themselves first.
