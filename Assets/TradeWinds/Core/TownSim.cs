@@ -64,7 +64,7 @@ namespace TradeWinds.Core
             }
         }
 
-        static double UpgradeSec(Balance b, Building bld) => Math.Min(20, bld.Def.BuildSec + 2 * (bld.UpgradingTo - 1));
+        static double UpgradeSec(Balance b, Building bld) => Math.Min(b.UpgradeSecMax, bld.Def.BuildSec + b.UpgradeSecPerLevel * (bld.UpgradingTo - 1));
 
         /// <summary>0..1 — the lower of time elapsed and share of materials delivered.</summary>
         public static double ConstructionProgress(World world, Building bld)
@@ -96,14 +96,14 @@ namespace TradeWinds.Core
             var free = (double[])town.Population.Clone();
             foreach (var bld in town.Buildings) bld.Workers = 0;
 
-            // Pass 1: producers of a Basic Need the Town is short of (under 2 min of use) feed themselves first.
+            // Pass 1: producers of a Basic Need the Town is short of (under ShortCoverMin of use) feed themselves first.
             foreach (var bld in town.Buildings)
             {
                 if (!CanWork(bld) || bld.Def.OutputGood < 0) continue;
                 int g = bld.Def.OutputGood;
                 if (!content.IsBasicNeed(g)) continue;
                 double use = ResidentUsePerMin(content, town, g);
-                if (use <= 0 || town.Stock[g] >= use * 2) continue;
+                if (use <= 0 || town.Stock[g] >= use * b.ShortCoverMin) continue;
                 AssignWorkers(bld, free);
             }
 
@@ -539,12 +539,12 @@ namespace TradeWinds.Core
                 if (bld.IsHouse)
                 {
                     var needs = content.Tiers[(int)bld.Def.Tier];
-                    foreach (var n in needs.Basic) Consider(bld, n.Good, HouseBufferTarget(world, bld, n.Amount), 2.0);
-                    foreach (var n in needs.Luxury) Consider(bld, n.Good, HouseBufferTarget(world, bld, n.Amount), 1.0);
+                    foreach (var n in needs.Basic) Consider(bld, n.Good, HouseBufferTarget(world, bld, n.Amount), b.PorterWeightBasic);
+                    foreach (var n in needs.Luxury) Consider(bld, n.Good, HouseBufferTarget(world, bld, n.Amount), b.PorterWeightLuxury);
                 }
                 else if (bld.Def.Kind == BuildingKind.Processor && bld.Workers > 0 && !bld.IsUpgrading)
                 {
-                    foreach (var i in bld.Def.InputsPerOutput) Consider(bld, i.Good, InputBufferTarget(world, bld, i.Amount), 1.5);
+                    foreach (var i in bld.Def.InputsPerOutput) Consider(bld, i.Good, InputBufferTarget(world, bld, i.Amount), b.PorterWeightInput);
                 }
             }
 
@@ -552,7 +552,7 @@ namespace TradeWinds.Core
             {
                 if (town.Stock[good] < 1e-9) return;
                 double gap = want - target.Buffer[good] - target.BufferInbound[good];
-                if (gap < Math.Min(1, want * 0.5)) return;
+                if (gap < Math.Min(b.PorterMinGap, want * b.PorterMinGapShare)) return;
                 double score = gap / want * priority;
                 if (score > bestScore)
                 {

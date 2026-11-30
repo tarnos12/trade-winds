@@ -106,6 +106,16 @@ namespace TradeWinds.Game
             e.RegisterCallback<ClickEvent>(_ => { if (e.userData == Ui.DisabledMark && !string.IsNullOrEmpty(text)) Toast(text); });
         }
 
+        /// <summary>"1000 gold, 60 wood and 40 potato" — what a new Town starts with, from Balance.</summary>
+        static string StartingGoods(World w)
+        {
+            var bal = w.Content.Balance;
+            var parts = new System.Collections.Generic.List<string> { $"{bal.TownStartGold:0} gold" };
+            foreach (var s in bal.TownStartStock)
+                if (w.Content.HasGood(s.Id)) parts.Add($"{s.Amount:0} {w.Content.Goods[w.Content.GoodIndex(s.Id)].Name.ToLower()}");
+            return parts.Count == 1 ? parts[0] : string.Join(", ", parts.GetRange(0, parts.Count - 1)) + " and " + parts[parts.Count - 1];
+        }
+
         public void Confirm(string message, Action onYes)
         {
             _confirmAction = onYes;
@@ -407,7 +417,7 @@ namespace TradeWinds.Game
             card.style.paddingTop = card.style.paddingBottom = 18;
             card.Add(Ui.Text("Victory!", 36, true, Palette.Castle));
             card.Add(Ui.Text("Every Mission is complete — the Aristocrats live in perfect contentment.", 15));
-            long secs = w.VictoryTick / 2;
+            long secs = w.VictoryTick / w.Content.Balance.TicksPerSecond;
             card.Add(Ui.Text($"Time: {secs / 3600}:{secs / 60 % 60:00}:{secs % 60:00}   ·   Towns: {w.Towns.Count}   ·   Peak population: {w.Stats.PeakPopulation:0}", 13));
             card.Add(Ui.Text($"Lifetime Tariff: {w.LifetimeTariff:N0}   ·   Goods traded: {w.Stats.GoodsTraded.Sum():N0}   ·   Research: {w.ResearchDone.Count}", 13));
             card.Add(Ui.Row(
@@ -444,7 +454,7 @@ namespace TradeWinds.Game
             if (_tab == 0)
             {
                 AddItem("T", Palette.Castle, "Found Town", $"{bal.TownFoundCost:0}g", ToolKind.Town, null,
-                    $"Found Town: {bal.TownFoundCost:0} gold on open ground (cap {w.TownCap}). It starts with 1000 gold, 60 wood and 40 potato.");
+                    $"Found Town: {bal.TownFoundCost:0} gold on open ground (cap {w.TownCap}). It starts with {StartingGoods(w)}.");
                 AddItem("R", Palette.Road, "Road", $"{bal.RoadCostPerHex:0}g/hex", ToolKind.Road, null,
                     $"Road: {bal.RoadCostPerHex:0} gold per hex. Optional: Traders travel twice as fast on roads. Click or drag; Shift keeps the tool.");
                 AddItem("B", Palette.Hex("#5585b3"), "Bridge", $"{bal.BridgeCostPerHex:0}g/hex", ToolKind.Bridge, null,
@@ -621,7 +631,7 @@ namespace TradeWinds.Game
             _research.text = w.ActiveResearch != null
                 ? $"Researching {w.Content.ResearchNode(w.ActiveResearch).Name} {ResearchSim.Progress(w) * 100:0}%"
                 : ResearchSim.Speed(w) > 0 ? "Research: choose one (R)" : "No Research Center";
-            long seconds = w.Tick / 2;
+            long seconds = w.Tick / w.Content.Balance.TicksPerSecond;
             _clock.text = $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}" + (_game.IsFocusPaused ? " (paused)" : "");
 
             RefreshMissions(w);

@@ -15,19 +15,19 @@ namespace TradeWinds.Core
             if (!world.Content.HasGood("potato")) return;
             int potato = world.Content.GoodIndex("potato");
 
-            if (castle.Find("provisioner") != null && castle.Provisions + 1 <= b.ProvisionsCap && Spare(world, potato) >= 2)
+            if (castle.Find("provisioner") != null && castle.Provisions + b.ProvisionerYield <= b.ProvisionsCap && Spare(world, potato) >= b.ProvisionerPotato)
             {
-                castle.Stock[potato] -= 2;
-                castle.Provisions += 1;
+                castle.Stock[potato] -= b.ProvisionerPotato;
+                castle.Provisions += b.ProvisionerYield;
             }
-            if (world.Content.HasGood("fish") && castle.Find("advanced_provisioner") != null && castle.Provisions + 2 <= b.ProvisionsCap)
+            if (world.Content.HasGood("fish") && castle.Find("advanced_provisioner") != null && castle.Provisions + b.AdvancedProvisionerYield <= b.ProvisionsCap)
             {
                 int fish = world.Content.GoodIndex("fish");
-                if (Spare(world, potato) >= 1 && Spare(world, fish) >= 1)
+                if (Spare(world, potato) >= b.AdvancedProvisionerPotato && Spare(world, fish) >= b.AdvancedProvisionerFish)
                 {
-                    castle.Stock[potato] -= 1;
-                    castle.Stock[fish] -= 1;
-                    castle.Provisions += 2;
+                    castle.Stock[potato] -= b.AdvancedProvisionerPotato;
+                    castle.Stock[fish] -= b.AdvancedProvisionerFish;
+                    castle.Provisions += b.AdvancedProvisionerYield;
                 }
             }
         }
@@ -225,9 +225,9 @@ namespace TradeWinds.Core
                     return;
 
                 case ScoutState.Refilling:
-                    if (s.Carry < b.ScoutCarry && castle.Provisions >= 0.5)
+                    if (s.Carry < b.ScoutCarry && castle.Provisions >= b.ScoutRefillStep)
                     {
-                        double add = Math.Min(0.5, Math.Min(b.ScoutCarry - s.Carry, castle.Provisions));
+                        double add = Math.Min(b.ScoutRefillStep, Math.Min(b.ScoutCarry - s.Carry, castle.Provisions));
                         s.Carry += add;
                         castle.Provisions -= add;
                         return;

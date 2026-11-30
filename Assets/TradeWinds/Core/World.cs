@@ -121,7 +121,7 @@ namespace TradeWinds.Core
                 Orders = new CastleOrder[n],
                 Provisions = B.ProvisionsStart,
             };
-            for (int g = 0; g < n; g++) Castle.Orders[g] = new CastleOrder { Limit = 20 };
+            for (int g = 0; g < n; g++) Castle.Orders[g] = new CastleOrder { Limit = B.CastleOrderLimit };
             SetCastleStart("wood", B.CastleStartWood);
             SetCastleStart("stone", B.CastleStartStone);
             SetCastleStart("potato", B.CastleStartPotato);
@@ -265,8 +265,8 @@ namespace TradeWinds.Core
             Treasury -= B.TownFoundCost;
             town = NewTown(NextTownId++, h);
             town.Gold = B.TownStartGold;
-            if (Content.HasGood("wood")) town.Stock[Content.GoodIndex("wood")] = 60;
-            if (Content.HasGood("potato")) town.Stock[Content.GoodIndex("potato")] = 40;
+            foreach (var start in B.TownStartStock)
+                if (Content.HasGood(start.Id)) town.Stock[Content.GoodIndex(start.Id)] = start.Amount;
             Towns.Add(town);
             RoadVersion++; // Town centres count as road: cached routes must be found again.
             SyncFleets(town);
