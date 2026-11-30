@@ -170,7 +170,8 @@ much is stocked):
   | Burgher | Lamp, Bread, Mead, Clothes | Chairs, Pottery, Gold Ring |
   | Aristocrat | Lamp, Mead, Iron Armor, Chairs, Pottery | Brandy, Luxury Clothes, Gold Ring |
 
-  Peasants eat ~1.3 potato + 0.9 wood per person per minute; other Basic Needs ~1.1, Luxuries ~0.6.
+  Peasants eat 0.8 potato + 0.55 wood per person per minute; other Basic Needs 0.65, Luxuries 0.35
+  (balance pass 1, 2026-11-30; the web version used 1.3 / 0.9 / 1.08 / 0.6).
   A tier consumes its Basic Needs only when **all** of them are present.
 - **Happiness** per tier = 70 × Basic satisfaction + 30 × Luxury satisfaction + temporary effects
   (Give/Take), smoothed so bursty deliveries don't cause swings. Town happiness = population-weighted
@@ -183,8 +184,8 @@ much is stocked):
   that well. Happiness doesn't change Tax; it only decides how many people move in or leave. Tax is the
   only way new gold enters the Kingdom. Each tier's rate, and each Luxury's bonus, is set so that
   supplying it breaks even when the Town buys it at **1.25× base price** (owner, 2026-10-14): profit
-  below, loss above. Today per resident per minute: Peasant 12 (+3.75 Fish, +5.25 Wool), Worker 20,
-  Burgher 143, Aristocrat 284 (Luxury bonuses likewise).
+  below, loss above. Today per resident per minute: Peasant 7.4 (+2.2 Fish, +3.1 Wool), Worker 12.2,
+  Burgher 86, Aristocrat 171 (Luxury bonuses likewise).
 - **Staffing priority:** producers of the tier's own Basic Need when the Town is short → ☆ priority
   buildings → the rest → blocked buildings (full or upgrading) last.
 
@@ -239,7 +240,7 @@ much is stocked):
 - **Prices** (owner, 2026-10-14): a Good's global price is its base price. Only the **selling** Town sets
   what it asks: base × its **Sales pressure**, always between **0.25× and 5×**. Buyers take what is
   available if they can pay.
-- **Sales pressure:** a Good that keeps selling (a sale in the last 30 s) climbs to about 2× in 5
+- **Sales pressure:** a Good that keeps selling (a sale in the last 15 s) climbs to about 2× in 5
   minutes, 3× in 30 and 4× in 2 hours, slowing ever more and never reaching 5×. A Good the Town offers
   but nobody buys falls to 0.5× in 5 minutes and to the 0.25× floor in about an hour. Goods a Town
   doesn't offer keep their price.
