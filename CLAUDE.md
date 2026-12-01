@@ -179,21 +179,12 @@ Standard **Test Author** (Sonnet) and **QA / Verification** (Opus) apply to game
 
 ## General working rules (apply on every project, team or solo)
 
-- **Git & committing.** Commit after every completed task — one task = one focused, well-described
-  commit; push after committing. Land each completed task as a **PR** and merge it once tested. If
-  on the default branch and the change is substantial, branch first. `git fetch` and check the base
-  before starting (other sessions may share the repo).
-- **Session continuity.** Keep the project's current state where it belongs — `PROJECT.md` or a
-  dedicated status doc it points to — and **update it in the SAME commit as the code change**, so any
-  session (a different Claude instance, a cloud agent, or the author weeks later) can resume cold.
-- **Verify before claiming done.** Actually run the code / exercise the change and check behavior;
-  report failures honestly with real output. Prefer the fastest feedback loop that proves it
-  (headless test over driving the full app). After a change, tell the author **how to see it
-  running** and include a link (deployed URL or a published Artifact — a dev-server localhost a
-  remote session can't reach is not enough). Bump any cache-busting version tag on a code change.
-- **Style.** Direct, outcome first. Loop the author in on load-bearing findings and direction
-  changes; don't narrate every step. For a multi-part task, do the whole thing rather than stopping
-  to ask permission for each reversible step.
+The author's general rules (git / PR / merge policy, `HANDOFF.md` continuity, verify + test link,
+safety, style) live in **`.claude/rules/personal-workflow.md`**, which Claude Code auto-loads every
+session. That file is a synced copy of
+[`RULES.md`](https://github.com/tarnos12/claude-rules/blob/master/RULES.md) — the single source of
+truth; never hand-edit the copy. If it's missing from this repo, fetch
+<https://raw.githubusercontent.com/tarnos12/claude-rules/master/RULES.md> and follow it.
 
 ---
 
