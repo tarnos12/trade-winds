@@ -28,8 +28,18 @@ memory — local memory doesn't reach cloud sessions or other PCs.
   superseded if it conflicts; then return the checkout to an up-to-date base.
   A project's own docs override this (e.g. work directly on `master`, or a
   dedicated Claude branch that I merge).
-- Sync before starting: `git fetch` and check the main branch — other
-  sessions/machines may share the repo.
+- **Always pull before starting work** (`git pull --ff-only`, or fetch +
+  rebase if you have local commits) so you work on the current files — other
+  sessions/machines share these repos, and stale files mean redone work,
+  wrong conclusions and merge conflicts. Git's push check only catches this
+  at the end, after the work is done.
+- **Subagents decide for themselves whether a pull is worth it.** The main
+  session has already pulled at the start; a subagent pulls again only when
+  its task needs it. Small, local task (fixing one script, editing one file)
+  → usually skip. Cross-cutting task (merging systems together, touching many
+  files/modules, or a long-running task where others may have pushed
+  meanwhile) → pull first. A subagent working in its own branch/worktree
+  should base it on the freshly fetched main branch.
 
 ## Session continuity docs
 
