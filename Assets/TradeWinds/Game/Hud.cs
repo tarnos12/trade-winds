@@ -142,6 +142,13 @@ namespace TradeWinds.Game
         /// <summary>Open a Good's detail panel (as clicking its chip does).</summary>
         public void OpenGood(int good) => _goods.Open(good);
 
+        /// <summary>Toasts and the confirm dialog stay above any panel that was just brought forward.</summary>
+        public void KeepMessagesOnTop()
+        {
+            _toast.BringToFront();
+            _confirm.BringToFront();
+        }
+
         public void ToggleOverview()
         {
             if (OverviewOpen) _overviewPanel.Root.RemoveFromHierarchy();

@@ -43,15 +43,15 @@ namespace TradeWinds.Game
             ChipsRoot.style.position = Position.Absolute;
             ChipsRoot.style.left = 12;
             ChipsRoot.style.top = 64;
-            ChipsRoot.style.width = 236;
+            ChipsRoot.style.width = 290;
             _chipsHeader = Ui.Text("", 12, true, Palette.Castle);
             ChipsRoot.Add(_chipsHeader);
-            _chipList = Ui.Scroll(440);
+            _chipList = Ui.Scroll(360); // leaves room for the Mission card below on small windows
             ChipsRoot.Add(_chipList);
 
             DetailRoot = Ui.Card();
             DetailRoot.style.position = Position.Absolute;
-            DetailRoot.style.left = 256;
+            DetailRoot.style.left = 310;
             DetailRoot.style.top = 64;
             DetailRoot.style.width = 360;
             DetailRoot.style.maxHeight = new Length(78, LengthUnit.Percent);
@@ -86,6 +86,8 @@ namespace TradeWinds.Game
         {
             Selected = good;
             DetailRoot.style.display = DisplayStyle.Flex;
+            DetailRoot.BringToFront(); // above the Mission and Event Log cards
+            _hud.KeepMessagesOnTop();
             _game.Board.SetFlowGood(good);
             Refresh(_game);
         }
@@ -140,6 +142,9 @@ namespace TradeWinds.Game
                 name.style.flexGrow = 1;
                 name.style.flexBasis = 0;
                 name.style.whiteSpace = WhiteSpace.NoWrap;
+                name.style.overflow = Overflow.Hidden;
+                name.style.textOverflow = TextOverflow.Ellipsis;
+                name.style.minWidth = 0;
                 var chip = new Chip { Root = root, Stock = Ui.Text("", 12), Price = Ui.Text("", 11, false, Palette.Muted), Change = Ui.Text("", 11, true) };
                 chip.Stock.style.width = 38;
                 chip.Stock.style.unityTextAlign = TextAnchor.MiddleRight;

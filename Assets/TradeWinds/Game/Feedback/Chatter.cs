@@ -103,7 +103,7 @@ namespace TradeWinds.Game
             }
             for (int tier = 3; tier >= 0; tier--)
                 if (t.Population[tier] >= 1 && t.EffectiveHappiness(tier, _world.Tick) >= 90)
-                    return $"{(Tier)tier}s are very happy and pay more Tax.";
+                    return $"{(Tier)tier}s are very happy here.";
             bool anyHouse = false;
             for (int tier = 0; tier < 4; tier++) anyHouse |= TownSim.TierCapacity(_world, t, tier) > 0;
             return anyHouse ? "All is fine here." : "No one lives here yet. Build Huts!";

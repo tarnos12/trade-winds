@@ -44,7 +44,7 @@ namespace TradeWinds.Game
             _hud.Hint(giveBtn, give.Ok ? $"Treasury > Town: +{bal.GiveHappiness:0} happiness for {bal.CrownEffectSec / 60:0.#} min." : give.Reason);
             var take = w.CanTake(t);
             var takeBtn = Ui.Button($"Take {bal.CrownTransfer:0}", () => { _hud.Report(w.Take(t)); _hud.MarkDirty(); }, take.Ok);
-            _hud.Hint(takeBtn, take.Ok ? $"Town > Treasury: −{-bal.TakeHappiness:0} happiness for {bal.CrownEffectSec / 60:0.#} min (mood and Tax, not housing)." : take.Reason);
+            _hud.Hint(takeBtn, take.Ok ? $"Town > Treasury: −{-bal.TakeHappiness:0} happiness for {bal.CrownEffectSec / 60:0.#} min (mood and work speed; not housing or Tax)." : take.Reason);
             Root.Add(Ui.Row(lvlBtn, giveBtn, takeBtn));
             double crown = t.CrownEffect(w.Tick);
             if (crown != 0) Root.Add(Ui.Text($"Crown effect {crown:+0;-0} happiness for {(t.CrownModifierUntil - w.Tick) / bal.TicksPerSecond}s", 12, false, crown > 0 ? Palette.Good : Palette.Bad));
