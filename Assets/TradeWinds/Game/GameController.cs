@@ -71,6 +71,32 @@ namespace TradeWinds.Game
             Sfx = gameObject.AddComponent<Sfx>();
             gameObject.AddComponent<Feedback>().Init(this, juice, Sfx);
             gameObject.AddComponent<Chatter>().Init(this);
+
+            // Developer screenshot run (-autoshot <folder>): muted, never saves.
+            var shots = DevCapture.FolderFromCommandLine();
+            if (shots != null)
+            {
+                NoSave = true;
+                gameObject.AddComponent<DevCapture>().Init(this, shots);
+            }
+        }
+
+        /// <summary>True in a developer screenshot run: the save file is never written.</summary>
+        public bool NoSave { get; private set; }
+
+        /// <summary>Show a World that was built elsewhere (developer capture), closing the start screen.</summary>
+        public void ShowWorld(World world)
+        {
+            Bind(world);
+            MenuOpen = false;
+            SetSpeed(1);
+        }
+
+        /// <summary>Centre the camera on a Town and open its panel.</summary>
+        public void FocusTown(Town town)
+        {
+            CameraRig.CenterOn(Board.HexToWorld(town.Center));
+            SelectTown(town);
         }
 
         public static string SavePath => Path.Combine(Application.persistentDataPath, "trade-winds-save.json");
@@ -138,7 +164,7 @@ namespace TradeWinds.Game
 
         public void SaveNow()
         {
-            if (World == null || MenuOpen) return;
+            if (World == null || MenuOpen || NoSave) return;
             try
             {
                 var json = JsonUtility.ToJson(SaveGame.Capture(World));

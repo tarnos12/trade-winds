@@ -26,6 +26,9 @@ namespace TradeWinds.Game
             _targetSize = _cam.orthographicSize;
         }
 
+        /// <summary>Zoom to an orthographic size (eased like the mouse wheel).</summary>
+        public void ZoomTo(float size) => _targetSize = Mathf.Clamp(size, MinSize, MaxSize);
+
         public void CenterOn(Vector3 world)
         {
             transform.position = new Vector3(world.x, world.y, transform.position.z);

@@ -139,6 +139,9 @@ namespace TradeWinds.Game
         public bool OverviewOpen => _overviewPanel != null && _overviewPanel.Root.parent != null;
 
         /// <summary>Kingdom Overview (top-bar button only).</summary>
+        /// <summary>Open a Good's detail panel (as clicking its chip does).</summary>
+        public void OpenGood(int good) => _goods.Open(good);
+
         public void ToggleOverview()
         {
             if (OverviewOpen) _overviewPanel.Root.RemoveFromHierarchy();
