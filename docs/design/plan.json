@@ -375,7 +375,7 @@
         },
         {
           "title": "Look at the new screens in the Editor",
-          "detail": "Built and compiled headless, never seen running: the Goods list and graph (top left), the Missions and Event Log cards (moved bottom left), the build bar, the Overview, alert icons and Trader labels. Road and Bridge tools are now one-shot (Shift keeps them).",
+          "detail": "Claude checked them in the Windows build with a muted screenshot run (Trade Winds.exe -autoshot <folder>; your save is never touched) and fixed what it found: Goods names running into their numbers, the Goods details hiding behind the Mission card, and texts still saying happiness raises Tax. Still worth your own look: feel, sizes, the right-click cancel.",
           "status": "waiting",
           "size": "S",
           "owner": "Mariusz",

@@ -5,7 +5,7 @@ run; `GDD.md` = design authority; this file = **where we are and what's next**.
 **Update it in the same commit as every completed task** (refresh "Start here"
 and "Last session", add a line to the log).
 
-_Last updated: 2026-12-01._
+_Last updated: 2026-12-08._
 
 ## ▶ Next session: start here
 
@@ -18,16 +18,17 @@ _Last updated: 2026-12-01._
 - **End every message to the owner with the Hub link:**
   https://claude.ai/artifact/3oxpq2bAAyppQz5AbYMEvs
 
-## Last session (2026-11-30)
+## Last session (2026-12-08)
 
-Balance pass 1 merged (needs ×0.6, Sales pressure window 15 s, research ×3,
-Hut upgrades 3,000+, Bakery 5): scripted run reaches Victory at ~214 min, 5
-Gives, no Purse over 100k, Estate 100 (`docs/guides/balance.md`). Rounds 5–6
-and Economy v2 landed; 54 tests; Windows build rebuilt. Round 7 question
-published to the Hub.
+Checked the new screens without the Editor: the Windows build has a developer screenshot mode,
+`Trade Winds.exe -autoshot <folder>`. It is muted, never writes the save, plays the scripted Kingdom
+110 game-minutes, captures board / Goods detail / Overview / build bar / close-up, then quits. Fixed
+from the shots: Goods names running into Stock, Goods details under the Mission card, texts saying
+happiness raises Tax. Unity MCP was connected to a different project (Cultivation Quest); not touched.
 
 ## Status log (moved from PROJECT.md on 2026-12-01; add new entries here)
 
+- **2026-12-08** — Developer screenshot mode (`Game/DevCapture.cs`, `-autoshot <folder>`); screen fixes from it (Goods list layout, panel order, Tax texts). Windows build rebuilt.
 - **2026-10-04** — Web game archived to `old-game-files/`; empty Unity 2D URP project with MCP for
   Unity committed. Design grilled and recorded: `GDD.md` rewritten for the port, `CONTEXT.md`
   glossary, ADR 0001 (Unity desktop port), ADR 0002 (pure C# sim core). GDD then rebuilt from a full read of the web code + docs (§13 known problems, §14 cut list, §16 open questions). **Next: Milestone 1 step 1
