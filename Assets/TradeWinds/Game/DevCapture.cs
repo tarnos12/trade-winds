@@ -29,6 +29,7 @@ namespace TradeWinds.Game
             _game = game;
             _dir = dir;
             Directory.CreateDirectory(dir);
+            Application.runInBackground = true; // keep going when the window is behind another one
             StartCoroutine(Run());
         }
 
